@@ -23,8 +23,8 @@ export default function LandingNavbar() {
           
           <div className="hidden md:block">
             <div className="ml-10 flex items-baseline space-x-8">
-              <Link href="/" className="hover:text-neon-blue transition-colors px-3 py-2 text-sm font-medium uppercase">Trang Chủ</Link>
-              <Link href="/schedule" className="hover:text-neon-blue transition-colors px-3 py-2 text-sm font-medium uppercase">Lịch Học</Link>
+              <Link href="/" className="hover:text-neon-blue transition-colors px-3 py-2 text-sm font-medium uppercase">Trang chủ</Link>
+              <Link href="/schedule" className="hover:text-neon-blue transition-colors px-3 py-2 text-sm font-medium uppercase">Lịch học</Link>
             </div>
           </div>
 
@@ -34,14 +34,14 @@ export default function LandingNavbar() {
                 href={currentUser.role === 'ADMIN' ? '/dashboard' : '/pos'}
                 className="bg-neon-blue text-black font-bold uppercase tracking-wide px-6 py-2.5 rounded-full hover:bg-white transition-all transform hover:scale-105 neon-border"
               >
-                Vào Hệ Thống
+                Vào quản lý
               </Link>
             ) : (
               <Link 
                 href="/login"
                 className="bg-neon-blue text-black font-bold uppercase tracking-wide px-6 py-2.5 rounded-full hover:bg-white transition-all transform hover:scale-105 neon-border"
               >
-                Đăng Nhập
+                Đăng nhập
               </Link>
             )}
           </div>

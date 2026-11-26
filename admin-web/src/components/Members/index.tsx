@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { PlusCircle, Camera, Edit2, Trash2, Snowflake, User, X } from 'lucide-react';
+import { PlusCircle, Camera, Edit2, Trash2, Snowflake, ArrowRightLeft, User, X } from 'lucide-react';
 import { useToast } from '@/context/ToastContext';
 import { useMembers } from '@/hooks/useMembers';
 import { userService } from '@/services/userService';
@@ -12,39 +12,49 @@ import Pagination from '@/components/Pagination';
 
 export default function Members() {
   const { showToast } = useToast();
-  const { members, pagination, loading, setPage, createMember, updateMember, deleteMember } = useMembers();
+  const { members, pagination, segment, loading, setPage, setSegment, refresh, createMember, updateMember, deleteMember } = useMembers();
 
   const [showModal, setShowModal] = useState(false);
   const [editingId, setEditingId] = useState<number | null>(null);
-  const [form, setForm] = useState({ phone: '', fullName: '', password: '123', avatarUrl: '', role: 'MEMBER' });
+  const [form, setForm] = useState({ phone: '', fullName: '', password: '123', avatarUrl: '', fingerprintId: '', role: 'MEMBER' });
   const [uploading, setUploading] = useState(false);
+
+  const [transferModal, setTransferModal] = useState<{ subId: number; planName: string; fromName: string } | null>(null);
+  const [targetMemberId, setTargetMemberId] = useState('');
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
       if (editingId) {
         await updateMember(editingId, { fullName: form.fullName, phone: form.phone });
-        if (form.avatarUrl) {
-          await userService.updateProfile(editingId, { avatarUrl: form.avatarUrl });
-        }
+        await userService.updateProfile(editingId, {
+          ...(form.avatarUrl ? { avatarUrl: form.avatarUrl } : {}),
+          fingerprintId: form.fingerprintId.trim() || undefined
+        });
+        await refresh();
         showToast('Cập nhật thông tin hội viên thành công', 'success');
       } else {
         const newUser = await createMember({
           phone: form.phone,
           password: form.password,
           fullName: form.fullName,
-          role: 'MEMBER'
+          role: 'MEMBER',
+          fingerprintId: form.fingerprintId.trim() || undefined
         });
-        if (form.avatarUrl && newUser.id) {
-          await userService.updateProfile(newUser.id, { avatarUrl: form.avatarUrl });
+        if ((form.avatarUrl || form.fingerprintId.trim()) && newUser.id) {
+          await userService.updateProfile(newUser.id, {
+            ...(form.avatarUrl ? { avatarUrl: form.avatarUrl } : {}),
+            ...(form.fingerprintId.trim() ? { fingerprintId: form.fingerprintId.trim() } : {})
+          });
+          await refresh();
         }
         showToast('Thêm thành công Hội Viên mới (Mật khẩu: 123)', 'success');
       }
       setShowModal(false);
       setEditingId(null);
-      setForm({ phone: '', fullName: '', password: '123', avatarUrl: '', role: 'MEMBER' });
+      setForm({ phone: '', fullName: '', password: '123', avatarUrl: '', fingerprintId: '', role: 'MEMBER' });
     } catch (error: any) {
-      showToast('Lỗi: ' + error.message, 'error');
+      showToast('Lỗi: ' + (error?.error || error?.message), 'error');
     }
   };
 
@@ -55,9 +65,24 @@ export default function Members() {
       phone: m.phone,
       password: '',
       avatarUrl: m.avatarUrl || m.memberProfile?.avatarUrl || '',
+      fingerprintId: m.memberProfile?.fingerprintId || '',
       role: m.role
     });
     setShowModal(true);
+  };
+
+  const handleTransfer = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!transferModal || !targetMemberId) return;
+    try {
+      await membershipService.transferSubscription(transferModal.subId, Number(targetMemberId));
+      showToast('Chuyển nhượng gói tập thành công!', 'success');
+      setTransferModal(null);
+      setTargetMemberId('');
+      await refresh();
+    } catch (error: any) {
+      showToast('Lỗi chuyển nhượng: ' + (error?.error || error?.message), 'error');
+    }
   };
 
   return (
@@ -65,21 +90,43 @@ export default function Members() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-black text-[#18181B] tracking-tight">Hồ Sơ Hội Viên</h1>
+          <h1 className="text-2xl font-black text-[#18181B] tracking-tight">Hội viên</h1>
           <p className="text-xs text-[#6E6E77] mt-1">
-            Quản lý danh sách khách hàng, tình trạng gói tập và lịch sử thành viên.
+            Quản lý thông tin hội viên, mã vân tay và tình trạng gói tập.
           </p>
         </div>
         <button
           onClick={() => {
             setEditingId(null);
-            setForm({ phone: '', fullName: '', password: '123', avatarUrl: '', role: 'MEMBER' });
+            setForm({ phone: '', fullName: '', password: '123', avatarUrl: '', fingerprintId: '', role: 'MEMBER' });
             setShowModal(true);
           }}
           className="flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl text-xs font-bold text-white bg-[#EA580C] hover:bg-[#EA580C]/90 shadow-sm shadow-[#EA580C]/20 transition-all cursor-pointer whitespace-nowrap"
         >
-          <PlusCircle className="w-4 h-4" /> Khởi Tạo Hồ Sơ
+          <PlusCircle className="w-4 h-4" /> Thêm hội viên
         </button>
+      </div>
+
+      {/* Bộ lọc phân khúc hội viên */}
+      <div className="flex flex-wrap gap-2">
+        {[
+          { key: 'ALL', label: 'Tất cả hội viên' },
+          { key: 'ACTIVE', label: 'Đang tập (Còn hạn)' },
+          { key: 'EXPIRING', label: 'Sắp hết hạn (<= 14 ngày)' },
+          { key: 'INACTIVE', label: 'Nghỉ tập (>= 14 ngày)' },
+        ].map((seg) => (
+          <button
+            key={seg.key}
+            onClick={() => setSegment(seg.key)}
+            className={`px-3.5 py-2 rounded-xl text-xs font-bold border transition-all cursor-pointer ${
+              segment === seg.key
+                ? 'bg-[#EA580C] text-white border-[#EA580C]'
+                : 'bg-[#FFFFFF] text-[#6E6E77] border-[#E4E4E0] hover:text-[#18181B]'
+            }`}
+          >
+            {seg.label}
+          </button>
+        ))}
       </div>
 
       {/* Table Card */}
@@ -167,17 +214,30 @@ export default function Members() {
                             <Edit2 size={15} />
                           </button>
                           {activeSubs.length > 0 && (
-                            <button
-                              onClick={async () => {
-                                if (!confirm('Xác nhận Bảo lưu gói tập này?')) return;
-                                await membershipService.updateSubscriptionStatus(activeSubs[0].id, 'FROZEN');
-                                setPage(pagination.page);
-                              }}
-                              title="Bảo lưu gói"
-                              className="p-1.5 rounded-lg text-[#6E6E77] hover:text-blue-600 hover:bg-blue-50 transition-colors cursor-pointer"
-                            >
-                              <Snowflake size={15} />
-                            </button>
+                            <>
+                              <button
+                                onClick={async () => {
+                                  if (!confirm('Xác nhận Bảo lưu gói tập này?')) return;
+                                  await membershipService.updateSubscriptionStatus(activeSubs[0].id, 'FROZEN');
+                                  setPage(pagination.page);
+                                }}
+                                title="Bảo lưu gói"
+                                className="p-1.5 rounded-lg text-[#6E6E77] hover:text-blue-600 hover:bg-blue-50 transition-colors cursor-pointer"
+                              >
+                                <Snowflake size={15} />
+                              </button>
+                              <button
+                                onClick={() => setTransferModal({
+                                  subId: activeSubs[0].id,
+                                  planName: activeSubs[0].plan?.name || 'Gói tập',
+                                  fromName: m.fullName
+                                })}
+                                title="Chuyển nhượng gói"
+                                className="p-1.5 rounded-lg text-[#6E6E77] hover:text-emerald-600 hover:bg-emerald-50 transition-colors cursor-pointer"
+                              >
+                                <ArrowRightLeft size={15} />
+                              </button>
+                            </>
                           )}
                           <button
                             onClick={() => deleteMember(m.id)}
@@ -291,9 +351,23 @@ export default function Members() {
                 />
               </div>
 
+              <div>
+                <label className="block text-xs font-bold text-[#18181B] mb-1.5">
+                  Mã vân tay hoặc thẻ RFID
+                </label>
+                <input
+                  type="text"
+                  name="fingerprintId"
+                  value={form.fingerprintId}
+                  onChange={e => setForm({ ...form, fingerprintId: e.target.value })}
+                  placeholder="VD: FP_0011"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-[#E4E4E0] bg-[#F7F7F5] text-xs font-mono text-[#18181B] placeholder-[#6E6E77] focus:outline-hidden focus:border-[#EA580C]"
+                />
+              </div>
+
               {!editingId && (
                 <p className="text-[11px] text-[#6E6E77] italic text-center">
-                  Mật khẩu mặc định khởi tạo trên hệ thống là: <span className="font-mono font-bold text-[#18181B]">123</span>
+                  Mật khẩu mặc định là <span className="font-mono font-bold text-[#18181B]">123</span>
                 </p>
               )}
 
@@ -311,6 +385,48 @@ export default function Members() {
                   className="px-5 py-2 rounded-xl text-xs font-bold text-white bg-[#EA580C] hover:bg-[#EA580C]/90 shadow-sm shadow-[#EA580C]/20 transition-all cursor-pointer disabled:opacity-50"
                 >
                   Xác Nhận
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+      {/* Modal Chuyển nhượng gói tập */}
+      {transferModal && (
+        <div className="fixed inset-0 bg-black/40 backdrop-blur-xs flex items-center justify-center z-50 p-4">
+          <div className="bg-[#FFFFFF] border border-[#E4E4E0] rounded-2xl shadow-xl w-full max-w-md p-6">
+            <div className="flex items-center justify-between pb-3 border-b border-[#E4E4E0] mb-4">
+              <h3 className="font-bold text-[#18181B] text-base">Chuyển Nhượng Gói Tập</h3>
+              <button onClick={() => setTransferModal(null)} className="p-1 text-[#6E6E77] hover:text-[#18181B] cursor-pointer">
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            <p className="text-xs text-[#6E6E77] mb-4">
+              Chuyển gói <span className="font-bold text-[#18181B]">{transferModal.planName}</span> từ{' '}
+              <span className="font-bold text-[#EA580C]">{transferModal.fromName}</span> sang hội viên nhận:
+            </p>
+            <form onSubmit={handleTransfer} className="space-y-4">
+              <select
+                required
+                value={targetMemberId}
+                onChange={(e) => setTargetMemberId(e.target.value)}
+                className="w-full px-3.5 py-2.5 rounded-xl border border-[#E4E4E0] bg-[#F7F7F5] text-xs font-medium text-[#18181B]"
+              >
+                <option value="">-- Chọn hội viên nhận gói --</option>
+                {members
+                  .filter((candidate: any) => candidate.memberProfile?.id && candidate.fullName !== transferModal.fromName)
+                  .map((candidate: any) => (
+                    <option key={candidate.id} value={candidate.memberProfile.id}>
+                      {candidate.fullName} ({candidate.phone})
+                    </option>
+                  ))}
+              </select>
+              <div className="flex justify-end gap-2">
+                <button type="button" onClick={() => setTransferModal(null)} className="px-4 py-2 rounded-xl border border-[#E4E4E0] text-xs font-bold text-[#6E6E77]">
+                  Hủy
+                </button>
+                <button type="submit" className="px-4 py-2 rounded-xl text-xs font-bold text-white bg-[#EA580C]">
+                  Xác Nhận Chuyển
                 </button>
               </div>
             </form>

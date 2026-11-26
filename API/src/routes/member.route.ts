@@ -1,61 +1,89 @@
 import { Router } from 'express';
 import type { Request, Response } from 'express';
 import { PrismaClient } from '@prisma/client';
-import jwt from 'jsonwebtoken';
+import {
+  authenticateJWT,
+  createGateQrToken,
+  SUBSCRIPTION_PRIORITY,
+  type AuthedRequest
+} from '../middleware/auth.middleware.js';
 
 const router = Router();
 const prisma = new PrismaClient();
-const JWT_SECRET = 'TITANGYM_SECRET_KEY';
-
-// Lấy Member ID từ Token
-const getMemberId = async (req: Request) => {
-  const token = req.cookies?.jwt || (req.headers.authorization ? req.headers.authorization.split(' ')[1] : null);
-  if (!token) return null;
-  try {
-    const decoded: any = jwt.verify(token, JWT_SECRET);
-    const member = await prisma.memberProfile.findUnique({ where: { userId: decoded.id } });
-    return member?.id || null;
-  } catch (e) { return null; }
-};
 
 // GET /member/dashboard
-router.get('/dashboard', async (req: Request, res: Response) => {
+router.get('/dashboard', authenticateJWT, async (req: AuthedRequest, res: Response) => {
   try {
-    const memberId = await getMemberId(req);
-    if (!memberId) return res.status(401).json({ error: 'Unauthorized Member' });
+    const member = req.user?.memberProfile;
+    if (!member) return res.status(401).json({ error: 'Unauthorized Member' });
 
-    const member = await prisma.memberProfile.findUnique({
-      where: { id: memberId }
-    });
-
+    const now = new Date();
     const subscriptions = await prisma.memberSubscription.findMany({
-      where: { memberId, status: 'ACTIVE' },
+      where: {
+        memberId: member.id,
+        status: 'ACTIVE',
+        endDate: { gte: now }
+      },
       include: { plan: true }
     });
 
-    // Sap xep uu tien: DIAMOND > GOLD > cac loai khac
+    // Ưu tiên: DIAMOND > VIP > PROMO_VIP = GOLD > STANDARD > ADDON
     subscriptions.sort((a: any, b: any) => {
-       const priority: any = { 'DIAMOND': 2, 'GOLD': 1 };
-       const priorityA = priority[a.plan.tag || ''] || 0;
-       const priorityB = priority[b.plan.tag || ''] || 0;
-       return priorityB - priorityA;
+      const priorityA = SUBSCRIPTION_PRIORITY[a.plan?.tag || ''] ?? 0;
+      const priorityB = SUBSCRIPTION_PRIORITY[b.plan?.tag || ''] ?? 0;
+      if (priorityB !== priorityA) return priorityB - priorityA;
+      return new Date(b.endDate).getTime() - new Date(a.endDate).getTime();
     });
+
+    const [allSubscriptions, usedPtSessions] = await Promise.all([
+      prisma.memberSubscription.findMany({
+        where: { memberId: member.id },
+        select: { grantedPtSessions: true }
+      }),
+      prisma.booking.count({
+        where: {
+          memberId: member.id,
+          trainerId: { not: null },
+          status: 'COMPLETED'
+        }
+      })
+    ]);
+
+    const totalPurchasedPtSessions = allSubscriptions.reduce(
+      (sum, s) => sum + (s.grantedPtSessions || 0),
+      0
+    );
 
     const activeSub = subscriptions.length > 0 ? subscriptions[0] : null;
 
     res.json({
-       activeSubscription: activeSub,
-       remainingPtSessions: member ? member.remainingPtSessions : 0
+      activeSubscription: activeSub,
+      remainingPtSessions: member.remainingPtSessions ?? 0,
+      totalPurchasedPtSessions,
+      usedPtSessions
     });
   } catch (e) {
     res.status(500).json({ error: 'Server error' });
   }
 });
 
-// GET /member/schedule
-router.get('/schedule', async (req: Request, res: Response) => {
+// GET /member/gate-qr (Dynamic QR 60s cho E-card check-in cổng)
+router.get('/gate-qr', authenticateJWT, async (req: AuthedRequest, res: Response) => {
   try {
-    const memberId = await getMemberId(req);
+    const member = req.user?.memberProfile;
+    if (!member) return res.status(401).json({ error: 'Unauthorized Member' });
+    const ttlSeconds = 60;
+    const qrToken = createGateQrToken(req.user.id, member.id, ttlSeconds);
+    res.json({ qrToken, expiresIn: ttlSeconds });
+  } catch {
+    res.status(500).json({ error: 'Server error' });
+  }
+});
+
+// GET /member/schedule
+router.get('/schedule', authenticateJWT, async (req: AuthedRequest, res: Response) => {
+  try {
+    const memberId = req.user?.memberProfile?.id;
     if (!memberId) return res.status(401).json({ error: 'Unauthorized' });
 
     const page = Number(req.query.page) || 1;
@@ -68,7 +96,14 @@ router.get('/schedule', async (req: Request, res: Response) => {
       where: { memberId },
       skip,
       take: limit,
-      include: { trainer: { include: { user: true } }, groupClass: true },
+      include: {
+        trainer: {
+          include: {
+            user: { select: { id: true, fullName: true, avatarUrl: true } }
+          }
+        },
+        groupClass: true
+      },
       orderBy: { startTime: 'asc' }
     });
 
@@ -79,36 +114,45 @@ router.get('/schedule', async (req: Request, res: Response) => {
 });
 
 // GET /member/inbody
-router.get('/inbody', async (req: Request, res: Response) => {
-   try {
-     const memberId = await getMemberId(req);
-     if (!memberId) return res.status(401).json({ error: 'Unauthorized' });
- 
-     const page = Number(req.query.page) || 1;
-     const limit = Number(req.query.limit) || 10;
-     const skip = (page - 1) * limit;
- 
-     const total = await prisma.bodyMetric.count({ where: { memberId } });
+router.get('/inbody', authenticateJWT, async (req: AuthedRequest, res: Response) => {
+  try {
+    const memberId = req.user?.memberProfile?.id;
+    if (!memberId) return res.status(401).json({ error: 'Unauthorized' });
 
-     const metrics = await prisma.bodyMetric.findMany({
-       where: { memberId },
-       skip,
-       take: limit,
-       include: { trainer: { include: { user: true } } },
-       orderBy: { recordedAt: 'asc' }
-     });
- 
-     res.json({ data: metrics, page, limit, total });
-   } catch (e) {
-     res.status(500).json({ error: 'Server error' });
-   }
+    const page = Number(req.query.page) || 1;
+    const limit = Number(req.query.limit) || 10;
+    const skip = (page - 1) * limit;
+
+    const total = await prisma.bodyMetric.count({ where: { memberId } });
+
+    const metrics = await prisma.bodyMetric.findMany({
+      where: { memberId },
+      skip,
+      take: limit,
+      include: {
+        trainer: {
+          include: {
+            user: { select: { id: true, fullName: true, avatarUrl: true } }
+          }
+        }
+      },
+      orderBy: { recordedAt: 'asc' }
+    });
+
+    res.json({ data: metrics, page, limit, total });
+  } catch (e) {
+    res.status(500).json({ error: 'Server error' });
+  }
 });
 
-// GET /member/trainers (Danh sách PT)
-router.get('/trainers', async (req: Request, res: Response) => {
+// GET /member/trainers (Danh sách PT - dùng chung cho Public Landing & Mobile App)
+router.get('/trainers', async (_req: Request, res: Response) => {
   try {
     const trainers = await prisma.trainerProfile.findMany({
-      include: { user: true }
+      where: { user: { isActive: true } },
+      include: {
+        user: { select: { id: true, fullName: true, avatarUrl: true } }
+      }
     });
     res.json(trainers);
   } catch (e) {

@@ -65,10 +65,10 @@ export default function Catalog() {
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 border-b border-[#E4E4E0] pb-5">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-[#18181B]">
-            Quản Lý Danh Mục Dịch Vụ
+            Danh mục dịch vụ
           </h1>
           <p className="text-sm text-[#6E6E77] mt-1">
-            Thiết lập hệ sinh thái gói tập hội viên, lớp học nhóm và sản phẩm bán lẻ TitanGym
+            Quản lý các gói tập, lớp học nhóm và hàng hóa bán tại quầy.
           </p>
         </div>
 

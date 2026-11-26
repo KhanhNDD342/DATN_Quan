@@ -53,6 +53,7 @@ export interface CreateUserDto {
   role: Role;
   avatarUrl?: string | null;
   specialization?: string;
+  fingerprintId?: string;
 }
 
 export interface UpdateUserDto {
@@ -69,6 +70,7 @@ export interface UserQueryParams {
   limit?: number;
   role?: string;
   keyword?: string;
+  segment?: 'ALL' | 'ACTIVE' | 'EXPIRING' | 'INACTIVE' | string;
   isActive?: boolean;
 }
 

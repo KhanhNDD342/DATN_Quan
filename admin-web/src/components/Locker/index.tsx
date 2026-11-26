@@ -10,7 +10,7 @@ import { useMembers } from '@/hooks/useMembers';
 
 export default function Locker() {
   const { lockerRows, loading, createRow, updateCell, deleteRow } = useLocker();
-  const { members } = useMembers();
+  const { members } = useMembers(1, 50);
 
   const [showAddModal, setShowAddModal] = useState(false);
   const [newRow, setNewRow] = useState({ name: '', rowCount: 5, colCount: 10 });
@@ -31,9 +31,14 @@ export default function Locker() {
     return `${rowName}${xStr}${yStr}`;
   };
 
+  const findMemberByLockerId = (lockerVal: number) =>
+    members?.find((m: any) => m.memberProfile?.id === lockerVal) ||
+    members?.find((m: any) => m.id === lockerVal);
+
   const filteredMembers = members?.filter((m: any) =>
-    m.fullName.toLowerCase().includes(memberSearch.toLowerCase()) ||
-    m.phone.includes(memberSearch)
+    m.memberProfile?.id &&
+    (m.fullName.toLowerCase().includes(memberSearch.toLowerCase()) ||
+    m.phone.includes(memberSearch))
   ).slice(0, 5) || [];
 
   return (
@@ -41,16 +46,16 @@ export default function Locker() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-black text-[#18181B] tracking-tight">Hệ Thống Tủ Đồ (Locker)</h1>
+          <h1 className="text-2xl font-black text-[#18181B] tracking-tight">Tủ đồ (Locker)</h1>
           <p className="text-xs text-[#6E6E77] mt-1">
-            Quản lý cấp phát tủ đồ, theo dõi trạng thái sử dụng và bảo trì các dãy tủ phòng tập.
+            Cấp phát tủ theo ngày, thu hồi và đánh dấu ô tủ cần sửa.
           </p>
         </div>
         <button
           onClick={() => setShowAddModal(true)}
           className="flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl text-xs font-bold text-white bg-[#EA580C] hover:bg-[#EA580C]/90 shadow-sm shadow-[#EA580C]/20 transition-all cursor-pointer whitespace-nowrap"
         >
-          <PlusCircle size={16} /> Thiết Lập Dãy Mới
+          <PlusCircle size={16} /> Thêm dãy mới
         </button>
       </div>
 
@@ -96,7 +101,7 @@ export default function Locker() {
                   rowArr.map((cell, y) => {
                     const isOccupied = typeof cell === 'number';
                     const isBroken = cell === 'BROKEN';
-                    const member = isOccupied ? members?.find((m: any) => m.id === cell) : null;
+                    const member = isOccupied ? findMemberByLockerId(cell) : null;
 
                     return (
                       <button
@@ -119,7 +124,7 @@ export default function Locker() {
 
                         <span className="text-[10px] font-bold text-center line-clamp-1 px-0.5">
                           {!cell && 'Trống'}
-                          {isOccupied && (member?.fullName ? member.fullName.split(' ').slice(-1)[0] : `ID:${cell}`)}
+                          {isOccupied && (member?.fullName ? member.fullName.replace(/\s*\(.*?\)\s*$/, '').trim().split(' ').slice(-1)[0] : `ID:${cell}`)}
                           {isBroken && 'Hỏng'}
                         </span>
                       </button>
@@ -253,7 +258,8 @@ export default function Locker() {
                       <button
                         key={m.id}
                         onClick={() => {
-                          updateCell(selectedCell.rowId, selectedCell.x, selectedCell.y, m.id);
+                          const targetMemberId = m.memberProfile?.id || m.id;
+                          updateCell(selectedCell.rowId, selectedCell.x, selectedCell.y, targetMemberId);
                           setSelectedCell(null);
                           setMemberSearch('');
                         }}
@@ -287,7 +293,7 @@ export default function Locker() {
                     <User className="mx-auto text-[#15803D] w-10 h-10 mb-2" />
                     <p className="text-[#6E6E77] text-[11px] uppercase font-bold tracking-wider">Đang sử dụng bởi</p>
                     <h3 className="text-lg font-bold text-[#18181B] mt-1">
-                      {members?.find((m: any) => m.id === selectedCell.currentValue)?.fullName || 'Hội viên'}
+                      {findMemberByLockerId(selectedCell.currentValue)?.fullName || 'Hội viên'}
                     </h3>
                   </div>
                   <button

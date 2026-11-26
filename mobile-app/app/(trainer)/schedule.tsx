@@ -58,7 +58,8 @@ export default function ScheduleScreen() {
       try {
          const qrData = JSON.parse(data);
          if (qrData.type === 'SESSION_COMPLETE' && qrData.bookingId) {
-            await trainerService.completeWithQR(qrData.bookingId, user.id);
+            const ptProfileId = user?.trainerProfile?.id || user?.id;
+            await trainerService.completeWithQR(qrData.bookingId, ptProfileId);
             setScannerVisible(false);
             Alert.alert('Thành công', 'Đã xác nhận hoàn thành buổi tập và trừ buổi khách hàng.');
             load();
@@ -145,7 +146,7 @@ export default function ScheduleScreen() {
 
                           {b.status === 'PENDING' && (
                              <View style={styles.actionRow}>
-                                <TouchableOpacity onPress={() => handleUpdateStatus(b.id, 'DECLINED')} style={styles.declineBtn}>
+                                <TouchableOpacity onPress={() => handleUpdateStatus(b.id, 'CANCELLED')} style={styles.declineBtn}>
                                    <X color="#ef4444" size={16} />
                                 </TouchableOpacity>
                                 <TouchableOpacity onPress={() => handleUpdateStatus(b.id, 'CONFIRMED')} style={styles.confirmBtn}>
@@ -171,7 +172,7 @@ export default function ScheduleScreen() {
                />
                <View style={styles.scannerOverlay}>
                   <View style={styles.scanTarget} />
-                  <Text style={styles.scanText}>Quét mã QR của học viên để hoàn thành</Text>
+                  <Text style={styles.scanText}>Quét mã QR trên app học viên để hoàn thành buổi</Text>
                   <TouchableOpacity onPress={() => setScannerVisible(false)} style={styles.cancelScanBtn}>
                      <Text style={styles.cancelScanText}>Hủy bỏ</Text>
                   </TouchableOpacity>

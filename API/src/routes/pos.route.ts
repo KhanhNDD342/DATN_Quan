@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import type { Request, Response } from 'express';
 import { PrismaClient } from '@prisma/client';
+import { authenticateJWT, authorizeRoles, type AuthedRequest } from '../middleware/auth.middleware.js';
 
 const router = Router();
 const prisma = new PrismaClient();
@@ -49,7 +50,7 @@ router.get('/products/:id', async (req: Request, res: Response) => {
 });
 
 // 3. Nhập thêm hàng hoá mới
-router.post('/products', async (req: Request, res: Response) => {
+router.post('/products', authenticateJWT, authorizeRoles('ADMIN'), async (req: AuthedRequest, res: Response) => {
   try {
     const { name, price, stock, imageUrl } = req.body;
     if (!name || price === undefined) {
@@ -70,7 +71,7 @@ router.post('/products', async (req: Request, res: Response) => {
 });
 
 // 4. Cập nhật thông tin hàng hóa & tồn kho
-router.patch('/products/:id', async (req: Request, res: Response) => {
+router.patch('/products/:id', authenticateJWT, authorizeRoles('ADMIN'), async (req: AuthedRequest, res: Response) => {
   try {
     const id = Number(req.params.id);
     const { name, price, stock, imageUrl } = req.body;
@@ -91,7 +92,7 @@ router.patch('/products/:id', async (req: Request, res: Response) => {
 });
 
 // 5. Xóa hàng hóa
-router.delete('/products/:id', async (req: Request, res: Response) => {
+router.delete('/products/:id', authenticateJWT, authorizeRoles('ADMIN'), async (req: AuthedRequest, res: Response) => {
   try {
     const id = Number(req.params.id);
     await prisma.product.delete({ where: { id } });
@@ -102,7 +103,7 @@ router.delete('/products/:id', async (req: Request, res: Response) => {
 });
 
 // 6. Chức năng Tạo Hóa Đơn Lễ Tân (POS Invoice) - ACID Transaction chuẩn mực
-router.post('/invoice', async (req: Request, res: Response) => {
+router.post('/invoice', authenticateJWT, authorizeRoles('ADMIN', 'RECEPTIONIST'), async (req: AuthedRequest, res: Response) => {
   try {
     const { cashierId, memberId, items, paymentMethod } = req.body;
 
@@ -288,13 +289,19 @@ router.post('/invoice', async (req: Request, res: Response) => {
 });
 
 // 7. Danh sách lịch sử hóa đơn (Invoices History)
-router.get('/invoices', async (req: Request, res: Response) => {
+router.get('/invoices', authenticateJWT, async (req: AuthedRequest, res: Response) => {
   try {
     const page = Math.max(1, Number(req.query.page) || 1);
     let limit = Math.max(1, Number(req.query.limit) || 20);
     limit = Math.min(limit, 100);
-    const memberId = req.query.memberId ? Number(req.query.memberId) : undefined;
+    let memberId = req.query.memberId ? Number(req.query.memberId) : undefined;
     const cashierId = req.query.cashierId ? Number(req.query.cashierId) : undefined;
+
+    if (req.user?.role === 'MEMBER') {
+      memberId = req.user.memberProfile?.id || -1;
+    } else if (req.user?.role === 'PT') {
+      return res.status(403).json({ error: 'Bạn không có quyền xem lịch sử hóa đơn quầy thu ngân' });
+    }
 
     const where: any = {};
     if (memberId) where.memberId = memberId;

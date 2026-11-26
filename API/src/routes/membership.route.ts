@@ -1,22 +1,10 @@
 import { Router } from 'express';
 import type { Request, Response } from 'express';
 import { PrismaClient } from '@prisma/client';
-import jwt from 'jsonwebtoken';
+import { authenticateJWT, authorizeRoles, optionalAuth, type AuthedRequest } from '../middleware/auth.middleware.js';
 
 const router = Router();
 const prisma = new PrismaClient();
-const JWT_SECRET = 'TITANGYM_SECRET_KEY';
-
-// Helper để lấy Member ID từ Token
-const getMemberId = async (req: Request) => {
-  const token = req.cookies?.jwt || (req.headers.authorization ? req.headers.authorization.split(' ')[1] : null);
-  if (!token) return null;
-  try {
-    const decoded: any = jwt.verify(token, JWT_SECRET);
-    const member = await prisma.memberProfile.findUnique({ where: { userId: decoded.id } });
-    return member?.id || null;
-  } catch (e) { return null; }
-};
 
 // Danh sách các gói tập
 router.get('/plans', async (req: Request, res: Response) => {
@@ -44,7 +32,7 @@ router.get('/plans', async (req: Request, res: Response) => {
 });
 
 // Tạo gói tập mới
-router.post('/plans', async (req: Request, res: Response) => {
+router.post('/plans', authenticateJWT, authorizeRoles('ADMIN'), async (req: AuthedRequest, res: Response) => {
   try {
     const { name, price, durationDays, ptSessions, description, tag } = req.body;
     const plan = await prisma.membershipPlan.create({
@@ -57,15 +45,14 @@ router.post('/plans', async (req: Request, res: Response) => {
 });
 
 // Kích hoạt/Gia hạn gói cho hội viên (Subscription Logic)
-router.post('/subscribe', async (req: Request, res: Response) => {
+router.post('/subscribe', optionalAuth, async (req: AuthedRequest, res: Response) => {
   let { memberId, planId } = req.body;
   try {
     const plan = await prisma.membershipPlan.findUnique({ where: { id: Number(planId) } });
     if (!plan) return res.status(404).json({ error: 'Gói tập không tồn tại' });
 
-    // Lấy memberId từ token nếu không có trong body
-    if (!memberId) {
-      memberId = await getMemberId(req);
+    if (!memberId && req.user?.memberProfile?.id) {
+      memberId = req.user.memberProfile.id;
     }
 
     if (!memberId) return res.status(401).json({ error: 'Không xác định được hội viên' });
@@ -142,7 +129,7 @@ router.get('/user/:memberId', async (req: Request, res: Response) => {
 });
 
 // Cập nhật thông tin gói tập
-router.patch('/plans/:id', async (req: Request, res: Response) => {
+router.patch('/plans/:id', authenticateJWT, authorizeRoles('ADMIN'), async (req: AuthedRequest, res: Response) => {
   try {
     const id = Number(req.params.id);
     const { name, price, durationDays, ptSessions, description, tag } = req.body;
@@ -157,7 +144,7 @@ router.patch('/plans/:id', async (req: Request, res: Response) => {
 });
 
 // Xóa gói tập
-router.delete('/plans/:id', async (req: Request, res: Response) => {
+router.delete('/plans/:id', authenticateJWT, authorizeRoles('ADMIN'), async (req: AuthedRequest, res: Response) => {
   try {
     const id = Number(req.params.id);
     await prisma.membershipPlan.delete({ where: { id } });
@@ -168,7 +155,7 @@ router.delete('/plans/:id', async (req: Request, res: Response) => {
 });
 
 // Cập nhật trạng thái gói (Bảo lưu/Kích hoạt lại)
-router.patch('/subscriptions/:id/status', async (req: Request, res: Response) => {
+router.patch('/subscriptions/:id/status', authenticateJWT, authorizeRoles('ADMIN', 'RECEPTIONIST'), async (req: AuthedRequest, res: Response) => {
   try {
     const id = Number(req.params.id);
     const { status } = req.body; // ACTIVE, FROZEN, EXPIRED
@@ -184,7 +171,7 @@ router.patch('/subscriptions/:id/status', async (req: Request, res: Response) =>
 });
 
 // Chuyển nhượng gói tập
-router.patch('/subscriptions/:id/transfer', async (req: Request, res: Response) => {
+router.patch('/subscriptions/:id/transfer', authenticateJWT, authorizeRoles('ADMIN', 'RECEPTIONIST'), async (req: AuthedRequest, res: Response) => {
   try {
     const id = Number(req.params.id);
     const { targetMemberId } = req.body;

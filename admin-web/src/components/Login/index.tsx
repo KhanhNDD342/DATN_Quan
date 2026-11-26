@@ -28,7 +28,7 @@ export default function Login() {
           <h1 className="text-3xl font-black text-[#18181B] tracking-tight">
             TITAN<span className="text-[#EA580C]">GYM</span>
           </h1>
-          <p className="text-[#6E6E77] mt-1 text-xs">Cổng quản trị vận hành dành cho Ban Quản Lý & Lễ Tân</p>
+          <p className="text-[#6E6E77] mt-1 text-xs">Đăng nhập cổng quản lý và quầy lễ tân</p>
         </div>
 
         {error && (
@@ -74,7 +74,7 @@ export default function Login() {
             disabled={loading}
             className="w-full bg-[#EA580C] text-white font-bold text-xs uppercase tracking-wider py-3.5 rounded-xl hover:bg-[#EA580C]/90 shadow-sm shadow-[#EA580C]/20 transition-all disabled:opacity-50 mt-6 cursor-pointer"
           >
-            {loading ? 'Đang xác thực...' : 'Đăng Nhập Quản Trị'}
+            {loading ? 'Đang đăng nhập...' : 'Đăng nhập'}
           </button>
         </form>
       </div>

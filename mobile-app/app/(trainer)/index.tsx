@@ -41,7 +41,7 @@ export default function DashboardScreen() {
         {/* Header */}
         <View style={styles.header}>
           <Text style={styles.headerLabel}>THÁNG NÀY</Text>
-          <Text style={styles.headerTitle}>Năng Suất Của Bạn</Text>
+          <Text style={styles.headerTitle}>Tổng quan PT</Text>
         </View>
 
         {/* Thẻ Thu Nhập Hoa Hồng Thực Nhận */}
@@ -52,14 +52,14 @@ export default function DashboardScreen() {
             </View>
             <View style={styles.liveBadge}>
               <View style={styles.liveDot} />
-              <Text style={styles.liveBadgeText}>REAL-TIME</Text>
+              <Text style={styles.liveBadgeText}>THỰC NHẬN</Text>
             </View>
           </View>
 
-          <Text style={styles.commissionLabel}>Thu nhập hoa hồng tích lũy</Text>
+          <Text style={styles.commissionLabel}>Hoa hồng tích lũy trong tháng</Text>
           <Text style={styles.commissionValue}>{formatVND(commission)}</Text>
           <Text style={styles.commissionNote}>
-            Tự động ghi nhận từ buổi dạy PT & bán gói tập
+            Cộng từ các buổi dạy PT hoàn thành và tư vấn gói tập
           </Text>
         </View>
 

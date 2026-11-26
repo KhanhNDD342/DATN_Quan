@@ -18,6 +18,8 @@ export namespace MemberType {
   export type Dashboard = {
     activeSubscription?: Prisma.MemberSubscriptionGetPayload<{ include: { plan: true } }>;
     remainingPtSessions: number;
+    totalPurchasedPtSessions?: number;
+    usedPtSessions?: number;
   };
   export type ScheduleItem = Prisma.BookingGetPayload<{
     include: { groupClass: true, trainer: { include: { user: true } } }

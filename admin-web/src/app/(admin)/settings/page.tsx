@@ -21,9 +21,9 @@ export default function SettingsPage() {
     <div className="max-w-4xl mx-auto w-full space-y-8">
       {/* Title */}
       <div>
-        <h1 className="text-2xl font-black text-[#18181B] tracking-tight">Cấu Hình Hệ Thống</h1>
+        <h1 className="text-2xl font-black text-[#18181B] tracking-tight">Cấu hình hệ thống</h1>
         <p className="text-xs text-[#6E6E77] mt-1">
-          Thay đổi các tham số nhạy cảm và thông tin hoạt động chi nhánh phòng gym.
+          Thông tin phòng tập và các thiết lập vận hành.
         </p>
       </div>
 
@@ -31,22 +31,22 @@ export default function SettingsPage() {
       <div className="bg-[#FFFFFF] border border-[#E4E4E0] rounded-2xl p-6 shadow-xs space-y-6">
         <div>
           <h3 className="text-base font-bold text-[#18181B] flex items-center gap-2 mb-1">
-            <Building className="w-5 h-5 text-[#EA580C]" /> Thông Tin Phòng Tập
+            <Building className="w-5 h-5 text-[#EA580C]" /> Thông tin phòng tập
           </h3>
-          <p className="text-xs text-[#6E6E77]">Thông tin cơ sở vật chất hiển thị trên hóa đơn và thẻ hội viên</p>
+          <p className="text-xs text-[#6E6E77]">Thông tin hiển thị trên hóa đơn và màn hình tiếp đón</p>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
-            <label className="block text-xs font-bold text-[#18181B] mb-1.5">Tên thương hiệu</label>
+            <label className="block text-xs font-bold text-[#18181B] mb-1.5">Tên phòng tập</label>
             <input
               type="text"
-              defaultValue="Titan Gym Premium Fitness"
+              defaultValue="Titan Gym"
               className="w-full bg-[#F7F7F5] border border-[#E4E4E0] rounded-xl px-3.5 py-2.5 text-xs text-[#18181B] focus:outline-hidden focus:border-[#EA580C]"
             />
           </div>
           <div>
-            <label className="block text-xs font-bold text-[#18181B] mb-1.5">Đường dây nóng (Hotline)</label>
+            <label className="block text-xs font-bold text-[#18181B] mb-1.5">Hotline</label>
             <input
               type="text"
               defaultValue="1900 6868"
@@ -54,10 +54,10 @@ export default function SettingsPage() {
             />
           </div>
           <div className="sm:col-span-2">
-            <label className="block text-xs font-bold text-[#18181B] mb-1.5">Địa chỉ chi nhánh chính</label>
+            <label className="block text-xs font-bold text-[#18181B] mb-1.5">Địa chỉ phòng tập</label>
             <input
               type="text"
-              defaultValue="12 Đường Cầu Giấy, Phường Quan Hoa, Quận Cầu Giấy, Hà Nội"
+              defaultValue="124 Hoàng Hoa Thám, Hà Nội"
               className="w-full bg-[#F7F7F5] border border-[#E4E4E0] rounded-xl px-3.5 py-2.5 text-xs text-[#18181B] focus:outline-hidden focus:border-[#EA580C]"
             />
           </div>

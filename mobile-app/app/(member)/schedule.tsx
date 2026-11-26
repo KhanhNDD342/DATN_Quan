@@ -1,4 +1,4 @@
-import { View, Text, ScrollView, RefreshControl, StyleSheet, TouchableOpacity, Modal } from 'react-native';
+import { View, Text, ScrollView, RefreshControl, StyleSheet, TouchableOpacity, Modal, Alert } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useState, useCallback, useEffect } from 'react';
 import { memberService } from '@/services/memberApi';
@@ -43,6 +43,16 @@ export default function ScheduleScreen() {
     setQrModal(true);
   };
 
+  const handleCancelBooking = async (bookingId: number) => {
+    try {
+      await memberService.cancelBooking(bookingId);
+      Alert.alert('Thành công', 'Đã hủy lịch hẹn thành công.');
+      load();
+    } catch (e: any) {
+      Alert.alert('Không thể hủy lịch', e?.response?.data?.error || 'Chỉ được hủy trước giờ tập tối thiểu 2 tiếng.');
+    }
+  };
+
   const getStatusBadge = (status: string) => {
     switch (status) {
       case 'CONFIRMED':
@@ -77,8 +87,8 @@ export default function ScheduleScreen() {
       {/* Header */}
       <View style={styles.header}>
         <View>
-          <Text style={styles.headerSubtitle}>LỊCH TẬP & ĐẶT CHỖ</Text>
-          <Text style={styles.headerTitle}>Lịch Hẹn Của Bạn</Text>
+          <Text style={styles.headerSubtitle}>LỊCH TẬP &amp; ĐẶT CHỖ</Text>
+          <Text style={styles.headerTitle}>Lịch hẹn của bạn</Text>
         </View>
         <TouchableOpacity
           onPress={() => router.push('/(member)/explore' as any)}
@@ -177,11 +187,28 @@ export default function ScheduleScreen() {
 
                 {/* Footer action hint */}
                 {item.status !== 'COMPLETED' && item.status !== 'CANCELLED' && (
-                  <View style={styles.qrPrompt}>
-                    <QrIcon size={14} color={KINETIC_THEME.textMuted} />
-                    <Text style={styles.qrPromptText}>
-                      Chạm để mở mã QR hoàn thành buổi tập với PT
-                    </Text>
+                  <View style={[styles.qrPrompt, { justifyContent: 'space-between' }]}>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flex: 1 }}>
+                      <QrIcon size={14} color={KINETIC_THEME.textMuted} />
+                      <Text style={styles.qrPromptText}>
+                        Chạm để mở QR hoàn thành buổi tập
+                      </Text>
+                    </View>
+                    <TouchableOpacity
+                      onPress={() => handleCancelBooking(item.id)}
+                      style={{
+                        paddingHorizontal: 10,
+                        paddingVertical: 5,
+                        borderRadius: 8,
+                        backgroundColor: 'rgba(255, 90, 54, 0.15)',
+                        borderWidth: 1,
+                        borderColor: 'rgba(255, 90, 54, 0.4)',
+                      }}
+                    >
+                      <Text style={{ color: KINETIC_THEME.accentSecondary, fontSize: 11, fontWeight: '700' }}>
+                        Hủy lịch
+                      </Text>
+                    </TouchableOpacity>
                   </View>
                 )}
               </TouchableOpacity>
@@ -208,7 +235,11 @@ export default function ScheduleScreen() {
             <View style={styles.qrContainer}>
               {selectedBooking && (
                 <QRCode
-                  value={`TITAN-BOOKING-${selectedBooking.id}-${selectedBooking.memberId}`}
+                  value={JSON.stringify({
+                    type: 'SESSION_COMPLETE',
+                    bookingId: selectedBooking.id,
+                    memberId: selectedBooking.memberId,
+                  })}
                   size={200}
                   color={KINETIC_THEME.background}
                   backgroundColor="#FFFFFF"

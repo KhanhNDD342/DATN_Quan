@@ -18,10 +18,10 @@ export default function Inventory() {
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 border-b border-[#E4E4E0] pb-5">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-[#18181B]">
-            Quản Lý Kho Hàng & Sản Phẩm Bán Lẻ
+            Kho hàng bán lẻ
           </h1>
           <p className="text-sm text-[#6E6E77] mt-1">
-            Theo dõi lượng tồn kho, giá bán lẻ đồ uống, thực phẩm bổ sung và phụ kiện tập luyện
+            Theo dõi số lượng tồn và giá bán đồ uống, thực phẩm bổ sung, phụ kiện tập.
           </p>
         </div>
       </div>
@@ -34,7 +34,7 @@ export default function Inventory() {
           </div>
           <div>
             <p className="text-xs font-semibold text-[#6E6E77] uppercase tracking-wider">
-              Hàng Sẵn Sàng Bán
+              Sẵn sàng bán
             </p>
             <p className="font-mono text-xl font-bold text-[#18181B] mt-0.5">
               {inStockCount} <span className="text-xs font-normal text-[#6E6E77]">mặt hàng</span>

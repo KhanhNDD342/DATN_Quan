@@ -1,11 +1,28 @@
 import { Router } from 'express';
 import type { Request, Response } from 'express';
 import { PrismaClient } from '@prisma/client';
-import jwt from 'jsonwebtoken';
+import {
+  authenticateJWT,
+  authorizeRoles,
+  optionalAuth,
+  type AuthedRequest
+} from '../middleware/auth.middleware.js';
 
 const router = Router();
 const prisma = new PrismaClient();
-const JWT_SECRET = 'TITANGYM_SECRET_KEY';
+
+function formatHHmm(date: Date): string {
+  const hh = String(date.getHours()).padStart(2, '0');
+  const mm = String(date.getMinutes()).padStart(2, '0');
+  return `${hh}:${mm}`;
+}
+
+async function resolveSessionCommissionAmount(tx: any): Promise<number> {
+  const rate = await tx.commissionRate.findFirst({
+    where: { applyTo: 'SESSION' }
+  });
+  return rate && rate.type === 'FIXED' ? rate.value : 50000;
+}
 
 // 1. Lấy danh sách lớp học nhóm (Group Class)
 router.get('/classes', async (req: Request, res: Response) => {
@@ -42,7 +59,7 @@ router.get('/classes', async (req: Request, res: Response) => {
 });
 
 // 2. Thêm mới lịch Group Class
-router.post('/classes', async (req: Request, res: Response) => {
+router.post('/classes', authenticateJWT, authorizeRoles('ADMIN'), async (req: AuthedRequest, res: Response) => {
   try {
     const { name, capacity, startTime, endTime } = req.body;
     if (!name || !capacity || !startTime || !endTime) {
@@ -70,7 +87,7 @@ router.post('/classes', async (req: Request, res: Response) => {
 });
 
 // 3. Cập nhật lịch Group Class
-router.patch('/classes/:id', async (req: Request, res: Response) => {
+router.patch('/classes/:id', authenticateJWT, authorizeRoles('ADMIN'), async (req: AuthedRequest, res: Response) => {
   try {
     const id = Number(req.params.id);
     const { name, capacity, startTime, endTime } = req.body;
@@ -92,7 +109,7 @@ router.patch('/classes/:id', async (req: Request, res: Response) => {
 });
 
 // 4. Xóa Group Class
-router.delete('/classes/:id', async (req: Request, res: Response) => {
+router.delete('/classes/:id', authenticateJWT, authorizeRoles('ADMIN'), async (req: AuthedRequest, res: Response) => {
   try {
     const id = Number(req.params.id);
     await prisma.groupClass.delete({ where: { id } });
@@ -165,20 +182,12 @@ router.get('/', async (req: Request, res: Response) => {
 });
 
 // 6. Đặt lịch PT hoặc Lớp học nhóm (Tuân thủ 4 Booking Rules)
-router.post('/', async (req: Request, res: Response) => {
+router.post('/', optionalAuth, async (req: AuthedRequest, res: Response) => {
   try {
     let { memberId, trainerId, groupClassId, startTime, endTime } = req.body;
 
-    // Nếu không có memberId, thử lấy từ token
-    if (!memberId) {
-      const token = req.cookies?.jwt || (req.headers.authorization ? req.headers.authorization.split(' ')[1] : null);
-      if (token) {
-        try {
-          const decoded: any = jwt.verify(token, JWT_SECRET);
-          const member = await prisma.memberProfile.findUnique({ where: { userId: decoded.id } });
-          memberId = member?.id;
-        } catch (e) { }
-      }
+    if (!memberId && req.user?.memberProfile?.id) {
+      memberId = req.user.memberProfile.id;
     }
 
     if (!memberId) {
@@ -221,7 +230,23 @@ router.post('/', async (req: Request, res: Response) => {
         });
       }
 
-      // RULE 2A: KIỂM TRA TRÙNG LỊCH PT (OVERLAP CHECK)
+      // RULE 2: KIỂM TRA LỊCH RẢNH CỦA PT (TrainerAvailability)
+      const dayOfWeek = start.getDay();
+      const startHHmm = formatHHmm(start);
+      const endHHmm = formatHHmm(end);
+      const availabilitySlots = await prisma.trainerAvailability.findMany({
+        where: { trainerId: tId, dayOfWeek }
+      });
+      const isWithinAvailability = availabilitySlots.some(
+        (slot) => slot.startTime <= startHHmm && slot.endTime >= endHHmm
+      );
+      if (!isWithinAvailability) {
+        return res.status(400).json({
+          error: 'Khung giờ này nằm ngoài lịch rảnh đã khai báo của Huấn luyện viên.'
+        });
+      }
+
+      // RULE 2B: KIỂM TRA TRÙNG LỊCH PT (OVERLAP CHECK)
       const trainerOverlap = await prisma.booking.findFirst({
         where: {
           trainerId: tId,
@@ -238,10 +263,24 @@ router.post('/', async (req: Request, res: Response) => {
       }
     }
 
-    // RULE 2B: KIỂM TRA SỨC CHỨA LỚP HỌC GROUPX
+    // RULE 2C: KIỂM TRA GÓI TẬP ACTIVE & SỨC CHỨA LỚP HỌC GROUPX
     if (groupClassId) {
       const gId = Number(groupClassId);
       const mId = Number(memberId);
+
+      const activeSub = await prisma.memberSubscription.findFirst({
+        where: {
+          memberId: mId,
+          status: 'ACTIVE',
+          endDate: { gte: new Date() }
+        }
+      });
+
+      if (!activeSub) {
+        return res.status(400).json({
+          error: 'Bạn cần có gói tập đang hoạt động còn hạn để đăng ký lớp GroupX.'
+        });
+      }
 
       const groupClass = await prisma.groupClass.findUnique({ where: { id: gId } });
       if (!groupClass) {
@@ -314,10 +353,11 @@ router.post('/checkin', async (req: Request, res: Response) => {
 });
 
 // 8. Cập nhật trạng thái Booking & Trừ ví buổi tập (RULE 4)
-router.patch('/:id', async (req: Request, res: Response) => {
+router.patch('/:id', optionalAuth, async (req: AuthedRequest, res: Response) => {
   try {
     const id = Number(req.params.id);
-    const { status } = req.body; // PENDING, CONFIRMED, COMPLETED, CANCELLED
+    const rawStatus = req.body?.status;
+    const status = rawStatus === 'DECLINED' ? 'CANCELLED' : rawStatus;
 
     const oldBooking = await prisma.booking.findUnique({
       where: { id },
@@ -328,6 +368,13 @@ router.patch('/:id', async (req: Request, res: Response) => {
     });
 
     if (!oldBooking) return res.status(404).json({ error: 'Không tìm thấy lịch hẹn' });
+
+    if (status === 'CANCELLED' && req.user?.role === 'MEMBER') {
+      const hoursBefore = oldBooking.startTime.getTime() - Date.now();
+      if (hoursBefore < 2 * 60 * 60 * 1000) {
+        return res.status(400).json({ error: 'Không thể hủy lịch hẹn trước giờ tập dưới 2 tiếng.' });
+      }
+    }
 
     // Sử dụng Transaction nếu chuyển sang COMPLETED để trừ ví an toàn
     const updated = await prisma.$transaction(async (tx) => {
@@ -351,12 +398,7 @@ router.patch('/:id', async (req: Request, res: Response) => {
           throw new Error('Hội viên đã hết số buổi tập trong ví.');
         }
 
-        // Tính hoa hồng dạy kèm PT
-        const rate = await tx.commissionRate.findFirst({
-          where: { applyTo: 'SESSION' }
-        });
-
-        const amount = rate && rate.type === 'FIXED' ? rate.value : 50000;
+        const amount = await resolveSessionCommissionAmount(tx);
         if (booking.trainer) {
           await tx.commissionLog.create({
             data: {
@@ -379,16 +421,17 @@ router.patch('/:id', async (req: Request, res: Response) => {
 });
 
 // 9. Xác nhận hoàn thành buổi tập qua quét mã QR
-router.post('/:id/complete-with-qr', async (req: Request, res: Response) => {
+router.post('/:id/complete-with-qr', optionalAuth, async (req: AuthedRequest, res: Response) => {
   try {
     const bookingId = Number(req.params.id);
     const { trainerId } = req.body;
+    const effectiveTrainerId = req.user?.trainerProfile?.id || (trainerId ? Number(trainerId) : undefined);
 
     const booking = await prisma.booking.findUnique({
       where: { id: bookingId },
-      include: { 
+      include: {
         member: { include: { user: true } },
-        trainer: true 
+        trainer: true
       }
     });
 
@@ -396,7 +439,7 @@ router.post('/:id/complete-with-qr', async (req: Request, res: Response) => {
     if (booking.status === 'COMPLETED') {
       return res.status(400).json({ error: 'Buổi tập đã được xác nhận hoàn thành trước đó' });
     }
-    if (trainerId && booking.trainerId !== Number(trainerId)) {
+    if (effectiveTrainerId && booking.trainerId !== Number(effectiveTrainerId) && req.user?.role !== 'ADMIN') {
       return res.status(403).json({ error: 'Bạn không có quyền xác nhận cho buổi tập của PT khác' });
     }
 
@@ -416,10 +459,11 @@ router.post('/:id/complete-with-qr', async (req: Request, res: Response) => {
       });
 
       if (booking.trainer) {
+        const amount = await resolveSessionCommissionAmount(tx);
         await tx.commissionLog.create({
           data: {
             userId: booking.trainer.userId,
-            amount: 50000,
+            amount,
             reason: `Hoàn thành buổi dạy kèm cho ${booking.member.user.fullName}`,
             bookingId: booking.id
           }

@@ -30,6 +30,7 @@ export default function MembershipScreen() {
   const [activeSub, setActiveSub] = useState<any>(null);
   const [remainingPtSessions, setRemainingPtSessions] = useState<number>(0);
   const [plans, setPlans] = useState<any[]>([]);
+  const [invoices, setInvoices] = useState<any[]>([]);
   const [buying, setBuying] = useState(false);
 
   useEffect(() => {
@@ -47,13 +48,15 @@ export default function MembershipScreen() {
 
   const loadData = async () => {
     try {
-      const [dash, planRes] = await Promise.all([
+      const [dash, planRes, invoiceRes] = await Promise.all([
         memberService.getDashboard(),
-        memberService.getMembershipPlans()
+        memberService.getMembershipPlans(),
+        memberService.getMyInvoices().catch(() => ({ data: [] }))
       ]);
       setActiveSub(dash.activeSubscription || null);
       setRemainingPtSessions(dash.remainingPtSessions || 0);
       setPlans(planRes.data || []);
+      setInvoices(invoiceRes?.data || []);
     } catch (e) {
       console.error('Error loading membership data:', e);
     } finally {
@@ -119,8 +122,8 @@ export default function MembershipScreen() {
       {/* Header */}
       <View style={styles.header}>
         <View>
-          <Text style={styles.headerSubtitle}>QUẢN LÝ DỊCH VỤ</Text>
-          <Text style={styles.headerTitle}>Gói Tập & Quyền Lợi</Text>
+          <Text style={styles.headerSubtitle}>DỊCH VỤ HỘI VIÊN</Text>
+          <Text style={styles.headerTitle}>Gói tập &amp; hóa đơn</Text>
         </View>
         <TouchableOpacity onPress={loadData} style={styles.refreshButton}>
           <RefreshCw color={KINETIC_THEME.textMuted} size={18} />
@@ -301,6 +304,50 @@ export default function MembershipScreen() {
             );
           })}
         </View>
+
+        {/* Lịch sử giao dịch & Hóa đơn điện tử (E-invoice) */}
+        <View style={[styles.sectionHeader, { marginTop: 28 }]}>
+          <Wallet size={16} color={KINETIC_THEME.accentPrimary} />
+          <Text style={styles.sectionTitle}>LỊCH SỬ GIAO DỊCH (E-INVOICE)</Text>
+        </View>
+
+        {invoices.length === 0 ? (
+          <View style={styles.emptyCard}>
+            <Text style={styles.emptyDesc}>Chưa có hóa đơn giao dịch nào.</Text>
+          </View>
+        ) : (
+          <View style={{ gap: 10 }}>
+            {invoices.map((inv: any) => (
+              <View
+                key={inv.id}
+                style={{
+                  backgroundColor: KINETIC_THEME.surface,
+                  borderRadius: 16,
+                  padding: 14,
+                  borderWidth: 1,
+                  borderColor: KINETIC_THEME.border,
+                }}
+              >
+                <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 6 }}>
+                  <Text style={{ color: KINETIC_THEME.textPrimary, fontWeight: '800', fontSize: 14 }}>
+                    Hóa đơn #{inv.id} · {inv.paymentMethod}
+                  </Text>
+                  <Text style={{ color: KINETIC_THEME.accentPrimary, fontWeight: '800', fontSize: 14 }}>
+                    {formatVND(inv.totalAmount)}
+                  </Text>
+                </View>
+                <Text style={{ color: KINETIC_THEME.textMuted, fontSize: 12, marginBottom: 4 }}>
+                  Ngày lập: {formatDate(inv.createdAt)}
+                </Text>
+                {Array.isArray(inv.items) && inv.items.length > 0 && (
+                  <Text style={{ color: KINETIC_THEME.textPrimary, fontSize: 12 }} numberOfLines={2}>
+                    {inv.items.map((it: any) => `${it.plan?.name || it.product?.name || 'Dịch vụ'} (x${it.quantity})`).join(', ')}
+                  </Text>
+                )}
+              </View>
+            ))}
+          </View>
+        )}
       </ScrollView>
     </SafeAreaView>
   );

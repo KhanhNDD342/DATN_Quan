@@ -9,12 +9,15 @@ export const userService = {
     if (params?.limit) query.append('limit', params.limit.toString());
     if (params?.role) query.append('role', params.role);
     if (params?.keyword) query.append('keyword', params.keyword);
+    if (params?.segment && params.segment !== 'ALL') query.append('segment', params.segment);
     if (params?.isActive !== undefined) query.append('isActive', params.isActive.toString());
     return axiosClient.get(`/users?${query.toString()}`);
   },
 
-  getMembers: (page = 1, limit = 10): Promise<PaginationResponse<User>> => 
-    axiosClient.get(`/users?role=MEMBER&page=${page}&limit=${limit}`),
+  getMembers: (page = 1, limit = 10, segment?: string): Promise<PaginationResponse<User>> => {
+    const segParam = segment && segment !== 'ALL' ? `&segment=${encodeURIComponent(segment)}` : '';
+    return axiosClient.get(`/users?role=MEMBER&page=${page}&limit=${limit}${segParam}`);
+  },
   
   getStaff: (page = 1, limit = 10): Promise<PaginationResponse<User>> => 
     axiosClient.get(`/users?role=STAFF&page=${page}&limit=${limit}`),

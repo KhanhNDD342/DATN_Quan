@@ -26,11 +26,11 @@ const navItems: NavItem[] = [
   { name: 'Tổng quan', href: '/', icon: LayoutDashboard },
   { name: 'Nhân sự', href: '/staff', icon: Users },
   { name: 'Hội viên', href: '/members', icon: UserCheck },
-  { name: 'Gói tập & Lớp', href: '/catalog', icon: Dumbbell },
+  { name: 'Gói tập & lớp', href: '/catalog', icon: Dumbbell },
   { name: 'Thu ngân POS', href: '/pos', icon: CreditCard },
   { name: 'Kho hàng', href: '/inventory', icon: Package },
-  { name: 'Tủ đồ (Locker)', href: '/locker', icon: KeyRound },
-  { name: 'Cổng Check-in', href: '/checkin', icon: QrCode },
+  { name: 'Tủ đồ', href: '/locker', icon: KeyRound },
+  { name: 'Cổng check-in', href: '/check-in', icon: QrCode },
 ];
 
 export default function AppSidebar() {

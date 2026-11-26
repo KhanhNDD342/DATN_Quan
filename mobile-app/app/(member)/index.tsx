@@ -1,9 +1,11 @@
 import { View, Text, ScrollView, RefreshControl, TouchableOpacity, Image, StyleSheet } from 'react-native';
+import { useState, useEffect, useCallback } from 'react';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import QRCode from 'react-native-qrcode-svg';
-import { CreditCard, LogOut, ArrowRight, UserCircle2 } from 'lucide-react-native';
+import { CreditCard, LogOut, ArrowRight, UserCircle2, RefreshCw } from 'lucide-react-native';
 import { gymStorage } from '@/libs/storage';
 import { setAuthToken } from '@/services/apiClient';
+import { memberService } from '@/services/memberApi';
 import { useRouter } from 'expo-router';
 import { useDashboard } from '@/hooks/useDashboard';
 import { formatDate, getRemainingDays } from '@/libs/utils';
@@ -12,6 +14,32 @@ import { KINETIC_THEME } from '@/constants/theme';
 export default function DashboardScreen() {
   const router = useRouter();
   const { dash, me, refreshing, onRefresh } = useDashboard();
+  const [gateQr, setGateQr] = useState<string>('');
+  const [qrCountdown, setQrCountdown] = useState<number>(60);
+
+  const refreshGateQr = useCallback(async () => {
+    try {
+      const res = await memberService.getGateQr();
+      if (res?.qrToken) {
+        setGateQr(res.qrToken);
+        setQrCountdown(res.expiresIn || 60);
+      }
+    } catch {
+      // Fallback handled cleanly
+    }
+  }, []);
+
+  useEffect(() => {
+    refreshGateQr();
+    const fetchTimer = setInterval(refreshGateQr, 45000);
+    const tickTimer = setInterval(() => {
+      setQrCountdown((prev) => (prev > 1 ? prev - 1 : 60));
+    }, 1000);
+    return () => {
+      clearInterval(fetchTimer);
+      clearInterval(tickTimer);
+    };
+  }, [refreshGateQr]);
 
   const handleLogout = async () => {
     await gymStorage.deleteItem('gym_token');
@@ -45,13 +73,19 @@ export default function DashboardScreen() {
         <View style={styles.qrSection}>
            <View style={styles.qrContainer}>
               <QRCode 
-                 value={`TITAN-GATE-${me?.id || 0}`} 
+                 value={gateQr || `TITAN-GATE-${me?.id || 0}`} 
                  size={190} 
                  color={KINETIC_THEME.background}
                  backgroundColor="transparent"
               />
            </View>
-           <Text style={styles.qrHint}>Đưa mã QR này vào máy quét tại cổng để Check-in vào phòng tập.</Text>
+           <TouchableOpacity onPress={refreshGateQr} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 12 }}>
+              <RefreshCw color={KINETIC_THEME.accentPrimary} size={13} />
+              <Text style={{ color: KINETIC_THEME.accentPrimary, fontSize: 12, fontWeight: '700' }}>
+                 Mã QR tự đổi sau {qrCountdown} giây
+              </Text>
+           </TouchableOpacity>
+           <Text style={styles.qrHint}>Đưa mã QR này vào máy quét tại cổng để vào phòng tập.</Text>
         </View>
 
         <View style={styles.content}>
@@ -82,6 +116,12 @@ export default function DashboardScreen() {
                     <Text style={styles.infoLabel}>Ví buổi tập PT</Text>
                     <Text style={[styles.infoValue, { color: KINETIC_THEME.accentPrimary, fontWeight: '800' }]}>
                        {dash?.remainingPtSessions ?? 0} buổi
+                    </Text>
+                 </View>
+                 <View style={styles.infoRow}>
+                    <Text style={styles.infoLabel}>Thống kê buổi PT</Text>
+                    <Text style={styles.infoValue}>
+                       Đã mua {dash?.totalPurchasedPtSessions ?? 0} · Đã tập {dash?.usedPtSessions ?? 0}
                     </Text>
                  </View>
 

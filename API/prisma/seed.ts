@@ -1,7 +1,10 @@
 import { PrismaClient } from '@prisma/client';
+import bcrypt from 'bcryptjs';
+
 const prisma = new PrismaClient();
 
 async function main() {
+  const defaultPasswordHash = await bcrypt.hash('123', 10);
   console.log('🚀 Bắt đầu dọn dẹp và khởi tạo bộ dữ liệu mẫu thực tế chuẩn xác 100%...');
 
   // 0. Xóa dữ liệu cũ theo đúng thứ tự ràng buộc khóa ngoại (Foreign Keys)
@@ -41,130 +44,130 @@ async function main() {
   const planData = [
     // --- GÓI THƯỜNG (STANDARD) ---
     {
-      name: 'Gói Thường 1 Tháng (Standard 30 Days)',
+      name: 'Gói Thường 1 tháng',
       price: 450000,
       durationDays: 30,
       ptSessions: 0,
       tag: 'STANDARD',
-      description: 'Quyền tập luyện không giới hạn khung giờ trong 30 ngày, sử dụng toàn bộ máy tạ và cardio.'
+      description: 'Tập không giới hạn khung giờ trong 30 ngày, dùng toàn bộ máy tạ và cardio.'
     },
     {
-      name: 'Gói Thường 3 Tháng (Standard 90 Days)',
+      name: 'Gói Thường 3 tháng',
       price: 1200000,
       durationDays: 90,
       ptSessions: 0,
       tag: 'STANDARD',
-      description: 'Gói tập tiết kiệm 3 tháng, tặng kèm 1 lần đo chỉ số Inbody phân tích thể trạng ban đầu.'
+      description: 'Thời hạn 90 ngày, tặng kèm 1 lần đo Inbody.'
     },
     {
-      name: 'Gói Thường 6 Tháng (Standard 180 Days)',
+      name: 'Gói Thường 6 tháng',
       price: 2200000,
       durationDays: 180,
       ptSessions: 1,
       tag: 'STANDARD',
-      description: 'Lộ trình rèn luyện 6 tháng bền vững, tặng 1 buổi định hướng tập luyện 1:1 cùng HLV.'
+      description: 'Thời hạn 180 ngày, tặng 1 buổi hướng dẫn 1:1 cùng PT.'
     },
     {
-      name: 'Gói Thường 1 Năm (Standard 365 Days)',
+      name: 'Gói Thường 1 năm',
       price: 3900000,
       durationDays: 365,
       ptSessions: 2,
       tag: 'STANDARD',
-      description: 'Gói tập năm phổ thông giá tốt nhất, tặng 2 buổi hướng dẫn kỹ thuật cá nhân hóa.'
+      description: 'Thời hạn 365 ngày, tặng 2 buổi hướng dẫn kỹ thuật 1:1 với PT.'
     },
 
-    // --- GÓI VIP (VIP GOLD) ---
+    // --- GÓI VIP ---
     {
-      name: 'Gói VIP 1 Tháng (VIP Gold 30 Days)',
+      name: 'Gói VIP 1 tháng',
       price: 850000,
       durationDays: 30,
       ptSessions: 2,
       tag: 'VIP',
-      description: 'Đặc quyền VIP 1 tháng: Xông hơi Sauna đá muối, tủ locker riêng trong ngày và 2 buổi tập PT 1:1.'
+      description: 'Dùng phòng xông hơi, locker riêng trong ngày và 2 buổi PT 1:1.'
     },
     {
-      name: 'Gói VIP 3 Tháng (VIP Gold 90 Days)',
+      name: 'Gói VIP 3 tháng',
       price: 2400000,
       durationDays: 90,
       ptSessions: 5,
       tag: 'VIP',
-      description: 'Hạng thẻ VIP 3 tháng: Miễn phí nước detox, xông hơi không giới hạn và 5 buổi kèm sát từ PT.'
+      description: 'Dùng phòng xông hơi, 1 phần nước mỗi buổi tập và 5 buổi PT 1:1.'
     },
     {
-      name: 'Gói VIP 6 Tháng (VIP Gold 180 Days)',
+      name: 'Gói VIP 6 tháng',
       price: 4500000,
       durationDays: 180,
       ptSessions: 12,
       tag: 'VIP',
-      description: 'Trải nghiệm VIP 6 tháng: Tặng khăn tập mỗi buổi, đo Inbody 2 tuần/lần và 12 buổi kèm chuyên sâu.'
+      description: 'Tặng khăn mỗi buổi, đo Inbody 2 tuần một lần và 12 buổi PT 1:1.'
     },
     {
-      name: 'Gói VIP 1 Năm (VIP Diamond 365 Days)',
+      name: 'Gói VIP 1 năm',
       price: 7900000,
       durationDays: 365,
       ptSessions: 25,
       tag: 'VIP',
-      description: 'Đẳng cấp Diamond VIP 1 năm: Tủ locker cố định, nước khoáng miễn phí mỗi buổi tập và 25 buổi PT 1:1 trọn gói.'
+      description: 'Tủ locker cố định, nước suối mỗi buổi và 25 buổi PT 1:1.'
     },
 
-    // --- GÓI VIP KHUYẾN MÃI (PROMOTIONAL VIP) ---
+    // --- GÓI VIP KHUYẾN MÃI ---
     {
-      name: 'Gói VIP Khuyến Mãi 1 Tháng (Promo VIP 30 Days)',
+      name: 'Gói VIP Khuyến mãi 1 tháng',
       price: 680000,
       durationDays: 30,
       ptSessions: 3,
       tag: 'PROMO_VIP',
-      description: 'Ưu đãi trải nghiệm đặc quyền VIP giảm 20%: Miễn phí xông hơi thảo dược và tặng thêm 3 buổi PT.'
+      description: 'Giảm 20% so với gói VIP tháng, gồm xông hơi và 3 buổi PT 1:1.'
     },
     {
-      name: 'Gói VIP Khuyến Mãi 3 Tháng (Promo VIP 90 Days)',
+      name: 'Gói VIP Khuyến mãi 3 tháng',
       price: 1800000,
       durationDays: 90,
       ptSessions: 8,
       tag: 'PROMO_VIP',
-      description: 'Trợ giá mùa lễ hội giảm 25%: Đầy đủ quyền lợi VIP cao cấp và tặng 8 buổi huấn luyện chuyên sâu.'
+      description: 'Giảm 25% so với gói VIP 3 tháng, đầy đủ quyền lợi VIP và 8 buổi PT 1:1.'
     },
     {
-      name: 'Gói VIP Khuyến Mãi 6 Tháng (Promo VIP 180 Days)',
+      name: 'Gói VIP Khuyến mãi 6 tháng',
       price: 3600000,
       durationDays: 180,
       ptSessions: 15,
       tag: 'PROMO_VIP',
-      description: 'Gói vàng kích hoạt vóc dáng ưu đãi shock: 15 buổi PT kèm sát giáo án dinh dưỡng và thể hình.'
+      description: 'Gói ưu đãi 6 tháng kèm 15 buổi PT và tư vấn dinh dưỡng.'
     },
     {
-      name: 'Gói VIP Khuyến Mãi 1 Năm (Super VIP Promo 365 Days)',
+      name: 'Gói VIP Khuyến mãi 1 năm',
       price: 6500000,
       durationDays: 365,
       ptSessions: 30,
       tag: 'PROMO_VIP',
-      description: 'Đại tiệc tri ân hội viên 1 năm siêu tiết kiệm: Toàn quyền dịch vụ cao cấp và 30 buổi kèm chuyên gia Master PT.'
+      description: 'Gói ưu đãi 1 năm gồm đầy đủ quyền lợi VIP và 30 buổi PT 1:1.'
     },
 
-    // --- 3 GÓI MUA THÊM (ADD-ON / SESSION-BASED PACKAGES) ---
+    // --- 3 GÓI MUA THÊM ---
     {
-      name: 'Gói Mua Thêm 7 Ngày Tập (Vé Bổ Sung 7 Ngày)',
+      name: 'Gói mua thêm 7 ngày',
       price: 150000,
       durationDays: 7,
       ptSessions: 0,
       tag: 'ADDON',
-      description: 'Gia hạn linh hoạt 7 ngày tập luyện nhanh dành cho khách đi công tác hoặc tập ngắn hạn.'
+      description: 'Gia hạn thêm 7 ngày tập cho hội viên tập ngắn hạn.'
     },
     {
-      name: 'Gói Mua Thêm 14 Ngày Tập (Vé Bổ Sung 14 Ngày)',
+      name: 'Gói mua thêm 14 ngày',
       price: 280000,
       durationDays: 14,
       ptSessions: 1,
       tag: 'ADDON',
-      description: 'Gói bổ sung 14 ngày rèn luyện liên tục, tặng kèm 1 buổi kiểm tra thể lực cơ mỡ.'
+      description: 'Gia hạn thêm 14 ngày, tặng kèm 1 buổi kiểm tra Inbody.'
     },
     {
-      name: 'Gói Mua Thêm 30 Ngày Tập (Vé Bổ Sung 30 Ngày)',
+      name: 'Gói mua thêm 30 ngày',
       price: 500000,
       durationDays: 30,
       ptSessions: 2,
       tag: 'ADDON',
-      description: 'Mua thêm 1 tháng tập luyện bổ trợ cho hợp đồng hiện tại với 2 buổi hỗ trợ từ PT.'
+      description: 'Gia hạn thêm 30 ngày kèm 2 buổi hướng dẫn từ PT.'
     }
   ];
 
@@ -210,36 +213,36 @@ async function main() {
   // ==========================================
   console.log('🥤 3. Tạo 24 Mặt hàng tạp hóa bán lẻ POS thực tế tại quầy lễ tân gym...');
   const productData = [
-    // --- Nhóm Nước uống giải khát & Phục hồi bù điện giải ---
-    { name: 'Nước khoáng thiên nhiên Lavie 500ml', price: 10000, stock: 150, imageUrl: 'https://images.unsplash.com/photo-1548839140-29a749e1bc4e?w=200' },
-    { name: 'Nước uống bù điện giải Pocari Sweat 500ml', price: 20000, stock: 95, imageUrl: 'https://images.unsplash.com/photo-1622483767028-3f66f32aef97?w=200' },
-    { name: 'Nước uống thể thao Revive Chanh Muối 500ml', price: 15000, stock: 110, imageUrl: 'https://images.unsplash.com/photo-1551024709-8f23befc6f87?w=200' },
-    { name: 'Nước tăng lực Monster Energy Ultra White 355ml', price: 35000, stock: 65, imageUrl: 'https://images.unsplash.com/photo-1622543925917-763c34d1a86e?w=200' },
-    { name: 'Nước tăng lực Red Bull Thái Lan lon vàng 250ml', price: 20000, stock: 85, imageUrl: 'https://images.unsplash.com/photo-1551024709-8f23befc6f87?w=200' },
-    { name: 'Nước dừa tươi nguyên chất Cocoxim 330ml', price: 25000, stock: 50, imageUrl: 'https://images.unsplash.com/photo-1584308666744-24d5c474f2ae?w=200' },
-    { name: 'Cà phê đen nguyên chất Pre-Workout đóng chai', price: 25000, stock: 60, imageUrl: 'https://images.unsplash.com/photo-1514432324607-a09d9b4aefdd?w=200' },
-    { name: 'Sinh tố Whey Protein Chuối xay trực tiếp (Juice Bar)', price: 45000, stock: 100, imageUrl: 'https://images.unsplash.com/photo-1553530666-ba11a7da3888?w=200' },
+    // --- Nước uống ---
+    { name: 'Nước khoáng Lavie 500ml', price: 10000, stock: 150, imageUrl: 'https://images.unsplash.com/photo-1548839140-29a749e1bc4e?w=200' },
+    { name: 'Pocari Sweat 500ml', price: 20000, stock: 95, imageUrl: 'https://images.unsplash.com/photo-1622483767028-3f66f32aef97?w=200' },
+    { name: 'Revive Chanh Muối 500ml', price: 15000, stock: 110, imageUrl: 'https://images.unsplash.com/photo-1551024709-8f23befc6f87?w=200' },
+    { name: 'Monster Energy Ultra White 355ml', price: 35000, stock: 65, imageUrl: 'https://images.unsplash.com/photo-1622543925917-763c34d1a86e?w=200' },
+    { name: 'Red Bull 250ml', price: 20000, stock: 85, imageUrl: 'https://images.unsplash.com/photo-1551024709-8f23befc6f87?w=200' },
+    { name: 'Nước dừa Cocoxim 330ml', price: 25000, stock: 50, imageUrl: 'https://images.unsplash.com/photo-1584308666744-24d5c474f2ae?w=200' },
+    { name: 'Cà phê đen đóng chai', price: 25000, stock: 60, imageUrl: 'https://images.unsplash.com/photo-1514432324607-a09d9b4aefdd?w=200' },
+    { name: 'Sinh tố Whey chuối', price: 45000, stock: 100, imageUrl: 'https://images.unsplash.com/photo-1553530666-ba11a7da3888?w=200' },
 
-    // --- Nhóm Dinh dưỡng & Thực phẩm bổ sung (Supplements) ---
-    { name: 'Gói Whey Gold Standard 100% Isolate (Sample 1 lần dùng)', price: 45000, stock: 80, imageUrl: 'https://images.unsplash.com/photo-1593095948071-474c5cc2989d?w=200' },
-    { name: 'Gói Rule 1 Protein Isolate (Sample 1 lần dùng)', price: 45000, stock: 75, imageUrl: 'https://images.unsplash.com/photo-1593095948071-474c5cc2989d?w=200' },
-    { name: 'Gói BCAA Xtend phục hồi chống dị hóa cơ bắp', price: 30000, stock: 60, imageUrl: 'https://images.unsplash.com/photo-1584017911766-d451b3d0e843?w=200' },
-    { name: 'Gói Pre-Workout C4 Original tăng sức mạnh bùng nổ', price: 35000, stock: 55, imageUrl: 'https://images.unsplash.com/photo-1584017911766-d451b3d0e843?w=200' },
-    { name: 'Thanh Protein Bar Barebells Caramel Đan Mạch (20g Protein)', price: 75000, stock: 90, imageUrl: 'https://images.unsplash.com/photo-1622484212850-eb596d769edc?w=200' },
-    { name: 'Thanh ngũ cốc năng lượng Play Nutrition vị Chocolate', price: 40000, stock: 120, imageUrl: 'https://images.unsplash.com/photo-1622484212850-eb596d769edc?w=200' },
-    { name: 'Hộp kẹo bổ sung Creatine Monohydrate Chew (Gói 30 viên)', price: 120000, stock: 35, imageUrl: 'https://images.unsplash.com/photo-1584017911766-d451b3d0e843?w=200' },
-    { name: 'Sữa Whey Protein Optimum Nutrition Gold Standard 5Lbs', price: 1850000, stock: 18, imageUrl: 'https://images.unsplash.com/photo-1593095948071-474c5cc2989d?w=200' },
-    { name: 'Sữa Tăng Cân Nhanh Mass Gainer Mutant 15Lbs', price: 1750000, stock: 12, imageUrl: 'https://images.unsplash.com/photo-1593095948071-474c5cc2989d?w=200' },
+    // --- Thực phẩm bổ sung ---
+    { name: 'Whey Gold Standard (1 gói lẻ)', price: 45000, stock: 80, imageUrl: 'https://images.unsplash.com/photo-1593095948071-474c5cc2989d?w=200' },
+    { name: 'Rule 1 Isolate (1 gói lẻ)', price: 45000, stock: 75, imageUrl: 'https://images.unsplash.com/photo-1593095948071-474c5cc2989d?w=200' },
+    { name: 'BCAA Xtend (1 gói lẻ)', price: 30000, stock: 60, imageUrl: 'https://images.unsplash.com/photo-1584017911766-d451b3d0e843?w=200' },
+    { name: 'Pre-Workout C4 Original (1 gói lẻ)', price: 35000, stock: 55, imageUrl: 'https://images.unsplash.com/photo-1584017911766-d451b3d0e843?w=200' },
+    { name: 'Thanh Protein Barebells Caramel', price: 75000, stock: 90, imageUrl: 'https://images.unsplash.com/photo-1622484212850-eb596d769edc?w=200' },
+    { name: 'Thanh ngũ cốc Play Nutrition Chocolate', price: 40000, stock: 120, imageUrl: 'https://images.unsplash.com/photo-1622484212850-eb596d769edc?w=200' },
+    { name: 'Kẹo Creatine Monohydrate (30 viên)', price: 120000, stock: 35, imageUrl: 'https://images.unsplash.com/photo-1584017911766-d451b3d0e843?w=200' },
+    { name: 'Sữa Whey Gold Standard 5Lbs', price: 1850000, stock: 18, imageUrl: 'https://images.unsplash.com/photo-1593095948071-474c5cc2989d?w=200' },
+    { name: 'Sữa Mass Gainer Mutant 15Lbs', price: 1750000, stock: 12, imageUrl: 'https://images.unsplash.com/photo-1593095948071-474c5cc2989d?w=200' },
 
-    // --- Nhóm Phụ kiện tập luyện chuyên dụng tại quầy ---
-    { name: 'Bình lắc tập Gym Shaker Spider 3 ngăn 500ml', price: 85000, stock: 50, imageUrl: 'https://images.unsplash.com/photo-1577705998148-6da4f3963bc8?w=200' },
-    { name: 'Khăn tập thể thao Microfiber thấm hút kháng khuẩn', price: 50000, stock: 80, imageUrl: 'https://images.unsplash.com/photo-1583863788434-e58a36330cf0?w=200' },
-    { name: 'Găng tay tập Gym thể hình có đệm da chống chai tay Valeo', price: 130000, stock: 40, imageUrl: 'https://images.unsplash.com/photo-1584735935682-2f2b69dff9d2?w=200' },
-    { name: 'Dây kéo lưng Lifting Straps Aolikes hỗ trợ kéo xô / deadlift', price: 90000, stock: 45, imageUrl: 'https://images.unsplash.com/photo-1584735935682-2f2b69dff9d2?w=200' },
-    { name: 'Dây quấn cổ tay trợ lực Wrist Wraps Harbinger', price: 150000, stock: 30, imageUrl: 'https://images.unsplash.com/photo-1584735935682-2f2b69dff9d2?w=200' },
-    { name: 'Đai lưng da tập Gym Squat & Deadlift Valeo Pro', price: 350000, stock: 25, imageUrl: 'https://images.unsplash.com/photo-1584735935682-2f2b69dff9d2?w=200' },
-    { name: 'Bộ dây kháng lực Mini Band tập mông đùi (Set 5 màu)', price: 120000, stock: 60, imageUrl: 'https://images.unsplash.com/photo-1598289431512-b97b0917affc?w=200' },
-    { name: 'Đôi tất thể thao chống trơn cổ ngắn chuyên dụng', price: 25000, stock: 100, imageUrl: 'https://images.unsplash.com/photo-1586350977771-b3b0abd50c82?w=200' }
+    // --- Phụ kiện ---
+    { name: 'Bình lắc Shaker Spider 500ml', price: 85000, stock: 50, imageUrl: 'https://images.unsplash.com/photo-1577705998148-6da4f3963bc8?w=200' },
+    { name: 'Khăn tập Microfiber', price: 50000, stock: 80, imageUrl: 'https://images.unsplash.com/photo-1583863788434-e58a36330cf0?w=200' },
+    { name: 'Găng tay tập gym Valeo', price: 130000, stock: 40, imageUrl: 'https://images.unsplash.com/photo-1584735935682-2f2b69dff9d2?w=200' },
+    { name: 'Dây kéo lưng Lifting Straps Aolikes', price: 90000, stock: 45, imageUrl: 'https://images.unsplash.com/photo-1584735935682-2f2b69dff9d2?w=200' },
+    { name: 'Băng quấn cổ tay Harbinger', price: 150000, stock: 30, imageUrl: 'https://images.unsplash.com/photo-1584735935682-2f2b69dff9d2?w=200' },
+    { name: 'Đai lưng da Squat Valeo', price: 350000, stock: 25, imageUrl: 'https://images.unsplash.com/photo-1584735935682-2f2b69dff9d2?w=200' },
+    { name: 'Bộ dây kháng lực Mini Band (5 mức)', price: 120000, stock: 60, imageUrl: 'https://images.unsplash.com/photo-1598289431512-b97b0917affc?w=200' },
+    { name: 'Tất thể thao cổ ngắn', price: 25000, stock: 100, imageUrl: 'https://images.unsplash.com/photo-1586350977771-b3b0abd50c82?w=200' }
   ];
 
   const products: any[] = [];
@@ -256,8 +259,8 @@ async function main() {
   const admin1 = await prisma.user.create({
     data: {
       phone: '0900000001',
-      passwordHash: '123',
-      fullName: 'Nguyễn Đức Quân (Admin Hệ Thống)',
+      passwordHash: defaultPasswordHash,
+      fullName: 'Nguyễn Đức Quân',
       role: 'ADMIN',
       baseSalary: 25000000,
       avatarUrl: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=200'
@@ -267,8 +270,8 @@ async function main() {
   const admin2 = await prisma.user.create({
     data: {
       phone: '0900000002',
-      passwordHash: '123',
-      fullName: 'Trần Hoàng Nam (Giám Đốc Vận Hành)',
+      passwordHash: defaultPasswordHash,
+      fullName: 'Trần Hoàng Nam',
       role: 'ADMIN',
       baseSalary: 22000000,
       avatarUrl: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=200'
@@ -278,32 +281,30 @@ async function main() {
 
   // ==========================================
   // 5. 4 TÀI KHOẢN LỄ TÂN XOAY CA 8 TIẾNG (04:00 - 20:00) CHIA ĐỀU TUẦN
-  // Ca Sáng: 04:00 - 12:00 (8h)
-  // Ca Chiều: 12:00 - 20:00 (8h)
   // ==========================================
-  console.log('💁‍♀️ 5. Tạo 4 Tài khoản Lễ tân và Lịch trực xoay ca 8 tiếng (04:00 - 20:00)...');
+  console.log('Tạo 4 tài khoản Lễ tân và lịch trực 8 tiếng (04:00 - 20:00)...');
   const receptionistData = [
     {
       phone: '0911000001',
-      fullName: 'Lê Thị Thảo (Lễ Tân Trưởng)',
+      fullName: 'Lê Thị Thảo',
       avatarUrl: 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=200',
       baseSalary: 9500000
     },
     {
       phone: '0911000002',
-      fullName: 'Trần Minh Tâm (Lễ Tân Thu Ngân)',
+      fullName: 'Trần Minh Tâm',
       avatarUrl: 'https://images.unsplash.com/photo-1517841905240-472988babdf9?w=200',
       baseSalary: 8500000
     },
     {
       phone: '0911000003',
-      fullName: 'Phạm Thu Hà (Lễ Tân CSKH)',
+      fullName: 'Phạm Thu Hà',
       avatarUrl: 'https://images.unsplash.com/photo-1524504388940-b1c1722653e1?w=200',
       baseSalary: 8500000
     },
     {
       phone: '0911000004',
-      fullName: 'Hoàng Bích Ngọc (Lễ Tân Tiếp Đón)',
+      fullName: 'Hoàng Bích Ngọc',
       avatarUrl: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=200',
       baseSalary: 8000000
     }
@@ -314,7 +315,7 @@ async function main() {
     const created = await prisma.user.create({
       data: {
         phone: r.phone,
-        passwordHash: '123',
+        passwordHash: defaultPasswordHash,
         fullName: r.fullName,
         role: 'RECEPTIONIST',
         baseSalary: r.baseSalary,
@@ -355,7 +356,7 @@ async function main() {
         userId: receptionists[rotation.morning].id,
         startTime: mStart,
         endTime: mEnd,
-        note: `Ca Sáng (04:00 - 12:00) - Mở cửa phòng tập, bàn giao chìa khóa & check-in ca sớm`
+        note: `Ca Sáng (04:00 - 12:00): mở cửa, trực quầy và check-in`
       }
     });
 
@@ -370,7 +371,7 @@ async function main() {
         userId: receptionists[rotation.evening].id,
         startTime: eStart,
         endTime: eEnd,
-        note: `Ca Chiều (12:00 - 20:00) - Tiếp đón giờ cao điểm, thu ngân POS & chốt sổ đóng cửa lúc 20:00`
+        note: `Ca Chiều (12:00 - 20:00): trực quầy, thu ngân POS và đóng cửa`
       }
     });
   }
@@ -383,41 +384,41 @@ async function main() {
   const trainerData = [
     {
       phone: '0922000001',
-      fullName: 'Đặng Văn Lâm (PT Trưởng)',
-      specialization: 'Thể hình Bodybuilding & Tăng cơ chuyên sâu (Hypertrophy)',
-      bio: '8 năm kinh nghiệm thi đấu thể hình quốc gia, chuyên gia huấn luyện tăng cơ tối ưu và siết cơ chuẩn thi đấu.',
+      fullName: 'Đặng Văn Lâm',
+      specialization: 'Bodybuilding & Tăng cơ',
+      bio: '8 năm thi đấu thể hình, chuyên hướng dẫn tăng cơ và chuẩn bị thi đấu.',
       avatarUrl: 'https://images.unsplash.com/photo-1567013127542-490d757e51fc?w=200',
       baseSalary: 12000000
     },
     {
       phone: '0922000002',
-      fullName: 'Vũ Trọng Nghĩa (PT Thể Lực)',
-      specialization: 'Giảm mỡ Siết cân & Cardio HIIT cường độ cao',
-      bio: 'Chuyên gia thiết kế lộ trình giảm mỡ cấp tốc, rèn luyện sức bền tim mạch và phản xạ cơ thể linh hoạt.',
+      fullName: 'Vũ Trọng Nghĩa',
+      specialization: 'Giảm mỡ & Cardio HIIT',
+      bio: 'Chuyên thiết kế giáo án giảm mỡ, tập sức bền tim mạch và phản xạ.',
       avatarUrl: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=200',
       baseSalary: 10000000
     },
     {
       phone: '0922000003',
-      fullName: 'Nguyễn Hoàng Long (PT Sức Mạnh)',
-      specialization: 'Sức mạnh Powerlifting & Nâng tạ thể hình',
-      bio: 'VĐV Powerlifting hạng 74kg, chuyên cải thiện kỹ thuật Squat - Bench - Deadlift an toàn và bứt phá ngưỡng tạ.',
+      fullName: 'Nguyễn Hoàng Long',
+      specialization: 'Powerlifting & Sức mạnh',
+      bio: 'VĐV Powerlifting hạng 74kg, chuyên chỉnh kỹ thuật Squat, Bench và Deadlift.',
       avatarUrl: 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=200',
       baseSalary: 10000000
     },
     {
       phone: '0922000004',
-      fullName: 'Đỗ Mai Anh (PT Nữ Vóc Dáng)',
-      specialization: 'Pilates Mat, Thon gọn vóc dáng & Yoga Core',
-      bio: 'Chứng nhận HLV Quốc tế, chuyên nắn chỉnh đường cong phụ nữ, săn chắc cơ mông đùi và cải thiện cơ lõi.',
+      fullName: 'Đỗ Mai Anh',
+      specialization: 'Pilates & Yoga Core',
+      bio: 'HLV Pilates và Yoga, chuyên chỉnh tư thế và tập cơ trung tâm cho nữ.',
       avatarUrl: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=200',
       baseSalary: 9500000
     },
     {
       phone: '0922000005',
-      fullName: 'Phan Anh Tuấn (PT Trị Liệu)',
-      specialization: 'Phục hồi chức năng, Chỉnh dáng & Trị liệu cơ xương khớp',
-      bio: 'Bác sĩ Y học Thể thao, chuyên hỗ trợ phục hồi thoát vị đĩa đệm, đau mỏi vai gáy và lệch khớp vận động.',
+      fullName: 'Phan Anh Tuấn',
+      specialization: 'Phục hồi chức năng & Trị liệu',
+      bio: 'Bác sĩ y học thể thao, hỗ trợ phục hồi sau chấn thương cơ xương khớp.',
       avatarUrl: 'https://images.unsplash.com/photo-1570295999919-56ceb5ecca61?w=200',
       baseSalary: 9500000
     }
@@ -428,7 +429,7 @@ async function main() {
     const created = await prisma.user.create({
       data: {
         phone: t.phone,
-        passwordHash: '123',
+        passwordHash: defaultPasswordHash,
         fullName: t.fullName,
         role: 'PT',
         baseSalary: t.baseSalary,
@@ -525,7 +526,7 @@ async function main() {
           userId: pt.id,
           startTime: sStart,
           endTime: sEnd,
-          note: `Ca trực sàn & Kèm học viên PT - HLV ${pt.fullName}`
+          note: `Ca dạy PT - ${pt.fullName}`
         }
       });
     }
@@ -540,9 +541,9 @@ async function main() {
   const memberData = [
     {
       phone: '0933000001',
-      fullName: 'Lê Tuấn Kiệt (VIP Diamond 1 Năm)',
+      fullName: 'Lê Tuấn Kiệt',
       gender: 'MALE',
-      planIdx: 7, // Gói VIP 1 Năm (Diamond)
+      planIdx: 7, // Gói VIP 1 năm
       ptSessions: 25,
       avatarUrl: 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=200',
       fingerprintId: 'FP_0001',
@@ -551,9 +552,9 @@ async function main() {
     },
     {
       phone: '0933000002',
-      fullName: 'Trần Minh Châu (VIP Khuyến Mãi 6 Tháng)',
+      fullName: 'Trần Minh Châu',
       gender: 'FEMALE',
-      planIdx: 10, // Gói VIP Khuyến Mãi 6 Tháng
+      planIdx: 10, // Gói VIP Khuyến mãi 6 tháng
       ptSessions: 15,
       avatarUrl: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=200',
       fingerprintId: 'FP_0002',
@@ -562,9 +563,9 @@ async function main() {
     },
     {
       phone: '0933000003',
-      fullName: 'Nguyễn Văn Bình (Gói Thường 3 Tháng)',
+      fullName: 'Nguyễn Văn Bình',
       gender: 'MALE',
-      planIdx: 1, // Gói Thường 3 Tháng
+      planIdx: 1, // Gói Thường 3 tháng
       ptSessions: 0,
       avatarUrl: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=200',
       fingerprintId: 'FP_0003',
@@ -573,9 +574,9 @@ async function main() {
     },
     {
       phone: '0933000004',
-      fullName: 'Phạm Phương Thảo (VIP 3 Tháng)',
+      fullName: 'Phạm Phương Thảo',
       gender: 'FEMALE',
-      planIdx: 5, // Gói VIP 3 Tháng
+      planIdx: 5, // Gói VIP 3 tháng
       ptSessions: 5,
       avatarUrl: 'https://images.unsplash.com/photo-1517841905240-472988babdf9?w=200',
       fingerprintId: 'FP_0004',
@@ -584,9 +585,9 @@ async function main() {
     },
     {
       phone: '0933000005',
-      fullName: 'Hoàng Đức Anh (Gói Thường 1 Năm)',
+      fullName: 'Hoàng Đức Anh',
       gender: 'MALE',
-      planIdx: 3, // Gói Thường 1 Năm
+      planIdx: 3, // Gói Thường 1 năm
       ptSessions: 2,
       avatarUrl: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=200',
       fingerprintId: 'FP_0005',
@@ -595,9 +596,9 @@ async function main() {
     },
     {
       phone: '0933000006',
-      fullName: 'Vũ Thu Trang (Super VIP Khuyến Mãi 1 Năm)',
+      fullName: 'Vũ Thu Trang',
       gender: 'FEMALE',
-      planIdx: 11, // Gói VIP Khuyến Mãi 1 Năm
+      planIdx: 11, // Gói VIP Khuyến mãi 1 năm
       ptSessions: 30,
       avatarUrl: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=200',
       fingerprintId: 'FP_0006',
@@ -606,9 +607,9 @@ async function main() {
     },
     {
       phone: '0933000007',
-      fullName: 'Đinh Hữu Phúc (Gói Thường 1 Tháng)',
+      fullName: 'Đinh Hữu Phúc',
       gender: 'MALE',
-      planIdx: 0, // Gói Thường 1 Tháng
+      planIdx: 0, // Gói Thường 1 tháng
       ptSessions: 0,
       avatarUrl: 'https://images.unsplash.com/photo-1539571696357-5a69c17a67c6?w=200',
       fingerprintId: 'FP_0007',
@@ -617,9 +618,9 @@ async function main() {
     },
     {
       phone: '0933000008',
-      fullName: 'Trịnh Mỹ Duyên (VIP 6 Tháng)',
+      fullName: 'Trịnh Mỹ Duyên',
       gender: 'FEMALE',
-      planIdx: 6, // Gói VIP 6 Tháng
+      planIdx: 6, // Gói VIP 6 tháng
       ptSessions: 12,
       avatarUrl: 'https://images.unsplash.com/photo-1524504388940-b1c1722653e1?w=200',
       fingerprintId: 'FP_0008',
@@ -628,9 +629,9 @@ async function main() {
     },
     {
       phone: '0933000009',
-      fullName: 'Đào Quang Huy (Gói Bổ Sung 30 Ngày)',
+      fullName: 'Đào Quang Huy',
       gender: 'MALE',
-      planIdx: 14, // Gói Mua Thêm 30 Ngày
+      planIdx: 14, // Gói mua thêm 30 ngày
       ptSessions: 2,
       avatarUrl: 'https://images.unsplash.com/photo-1522075469751-3a6694fb2f61?w=200',
       fingerprintId: 'FP_0009',
@@ -639,9 +640,9 @@ async function main() {
     },
     {
       phone: '0933000010',
-      fullName: 'Lâm Bảo Ngọc (VIP Khuyến Mãi 1 Tháng)',
+      fullName: 'Lâm Bảo Ngọc',
       gender: 'FEMALE',
-      planIdx: 8, // Gói VIP Khuyến Mãi 1 Tháng
+      planIdx: 8, // Gói VIP Khuyến mãi 1 tháng
       ptSessions: 3,
       avatarUrl: 'https://images.unsplash.com/photo-1517841905240-472988babdf9?w=200',
       fingerprintId: 'FP_0010',
@@ -656,7 +657,7 @@ async function main() {
     const created = await prisma.user.create({
       data: {
         phone: m.phone,
-        passwordHash: '123',
+        passwordHash: defaultPasswordHash,
         fullName: m.fullName,
         role: 'MEMBER',
         avatarUrl: m.avatarUrl,
@@ -692,12 +693,12 @@ async function main() {
   // Dãy Locker A: 4 hàng x 15 cột
   // layout[row][col]: null = Trống, number (userId) = Đang sử dụng, 'BROKEN' = Đang bảo trì
   const layoutA: any[][] = Array.from({ length: 4 }, () => Array.from({ length: 15 }, () => null));
-  // Gán tủ cho các hội viên Nam (Lưu user.id để giao diện hiển thị tên hội viên chuẩn xác)
-  layoutA[0][0] = members[0].id; // Lê Tuấn Kiệt ô A001
-  layoutA[0][2] = members[2].id; // Nguyễn Văn Bình ô A003
-  layoutA[1][4] = members[4].id; // Hoàng Đức Anh ô A105
-  layoutA[2][7] = members[6].id; // Đinh Hữu Phúc ô A208
-  layoutA[3][10] = members[8].id; // Đào Quang Huy ô A311
+  // Gán tủ cho các hội viên Nam (Lưu MemberProfile.id đúng đặc tả)
+  layoutA[0][0] = members[0].memberProfile!.id; // Lê Tuấn Kiệt ô A001
+  layoutA[0][2] = members[2].memberProfile!.id; // Nguyễn Văn Bình ô A003
+  layoutA[1][4] = members[4].memberProfile!.id; // Hoàng Đức Anh ô A105
+  layoutA[2][7] = members[6].memberProfile!.id; // Đinh Hữu Phúc ô A208
+  layoutA[3][10] = members[8].memberProfile!.id; // Đào Quang Huy ô A311
   // Một số ngăn bảo trì thực tế
   layoutA[1][8] = 'BROKEN';
   layoutA[3][14] = 'BROKEN';
@@ -714,11 +715,11 @@ async function main() {
   // Dãy Locker B: 4 hàng x 15 cột
   const layoutB: any[][] = Array.from({ length: 4 }, () => Array.from({ length: 15 }, () => null));
   // Gán tủ cho các hội viên Nữ
-  layoutB[0][1] = members[1].id; // Trần Minh Châu ô B002
-  layoutB[0][5] = members[3].id; // Phạm Phương Thảo ô B006
-  layoutB[1][6] = members[5].id; // Vũ Thu Trang ô B107
-  layoutB[2][9] = members[7].id; // Trịnh Mỹ Duyên ô B210
-  layoutB[3][12] = members[9].id; // Lâm Bảo Ngọc ô B313
+  layoutB[0][1] = members[1].memberProfile!.id; // Trần Minh Châu ô B002
+  layoutB[0][5] = members[3].memberProfile!.id; // Phạm Phương Thảo ô B006
+  layoutB[1][6] = members[5].memberProfile!.id; // Vũ Thu Trang ô B107
+  layoutB[2][9] = members[7].memberProfile!.id; // Trịnh Mỹ Duyên ô B210
+  layoutB[3][12] = members[9].memberProfile!.id; // Lâm Bảo Ngọc ô B313
   // Một số ngăn bảo trì
   layoutB[0][14] = 'BROKEN';
   layoutB[2][3] = 'BROKEN';
@@ -739,11 +740,11 @@ async function main() {
   // ==========================================
   console.log('🧘 9. Tạo Lịch Lớp học nhóm (Group Classes)...');
   const classTemplates = [
-    { name: 'Yoga Hatha Đánh Thức Năng Lượng Sáng', capacity: 15, hStart: 6, mStart: 30, hEnd: 7, mEnd: 30 },
-    { name: 'Pilates Core & Giữ Dáng Thon Gọn', capacity: 12, hStart: 8, mStart: 30, hEnd: 9, mEnd: 30 },
-    { name: 'Kickfit Cardio & Đốt Mỡ Cường Độ Cao', capacity: 14, hStart: 17, mStart: 30, hEnd: 18, mEnd: 30 },
-    { name: 'Zumba Dance Vũ Điệu Năng Động', capacity: 20, hStart: 18, mStart: 30, hEnd: 19, mEnd: 30 },
-    { name: 'Spinning Đạp Xe Sức Bền Nhịp Điệu', capacity: 16, hStart: 19, mStart: 30, hEnd: 20, mEnd: 30 }
+    { name: 'Yoga Hatha buổi sáng', capacity: 15, hStart: 6, mStart: 30, hEnd: 7, mEnd: 30 },
+    { name: 'Pilates Core', capacity: 12, hStart: 8, mStart: 30, hEnd: 9, mEnd: 30 },
+    { name: 'Kickfit Cardio', capacity: 14, hStart: 17, mStart: 30, hEnd: 18, mEnd: 30 },
+    { name: 'Zumba Dance', capacity: 20, hStart: 18, mStart: 30, hEnd: 19, mEnd: 30 },
+    { name: 'Spinning đạp xe', capacity: 16, hStart: 19, mStart: 30, hEnd: 20, mEnd: 30 }
   ];
 
   const createdClasses: any[] = [];
@@ -835,15 +836,15 @@ async function main() {
         trainerId: lamProfile.id,
         bookingId: b1.id,
         date: new Date(Date.now() - 2 * 86400000),
-        notes: 'Buổi tập Ngực & Tay Sau (Chest & Triceps Focus) - Thể lực cực tốt, tăng mức tạ Bench Press',
-        energyLevel: 'Tràn đầy năng lượng',
-        nutrition: 'Uống 1 muỗng Whey Gold sau tập, duy trì 160g protein/ngày',
+        notes: 'Tập ngực và tay sau, tăng được mức tạ Bench Press',
+        energyLevel: 'Khỏe',
+        nutrition: 'Uống 1 muỗng Whey sau tập, ăn đủ khoảng 160g protein/ngày',
         exercises: {
           create: [
-            { name: 'Barbell Bench Press', sets: 4, reps: 10, weight: 80.0, notes: 'Kiểm soát giai đoạn hạ tạ (eccentric 3s)' },
-            { name: 'Incline Dumbbell Press', sets: 4, reps: 12, weight: 28.0, notes: 'Góc dốc 30 độ, siết chặt ngực trên' },
-            { name: 'Dips (Xà kép)', sets: 3, reps: 12, weight: 0.0, notes: 'Đổ người về trước 15 độ' },
-            { name: 'Rope Triceps Pushdown', sets: 4, reps: 15, weight: 25.0, notes: 'Tách dây ở điểm cuối để cô lập tay sau' }
+            { name: 'Barbell Bench Press', sets: 4, reps: 10, weight: 80.0, notes: 'Hạ tạ chậm 3 giây' },
+            { name: 'Incline Dumbbell Press', sets: 4, reps: 12, weight: 28.0, notes: 'Ghế dốc 30 độ' },
+            { name: 'Dips (Xà kép)', sets: 3, reps: 12, weight: 0.0, notes: 'Hơi đổ người về trước' },
+            { name: 'Rope Triceps Pushdown', sets: 4, reps: 15, weight: 25.0, notes: 'Mở dây ở điểm cuối' }
           ]
         }
       }

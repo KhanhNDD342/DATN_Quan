@@ -55,7 +55,7 @@ export default function LoginScreen() {
       <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">
         <View style={styles.header}>
           <Text style={styles.logoText}>TITAN<Text style={styles.logoAccent}>GYM</Text></Text>
-          <Text style={styles.subtitle}>High-Performance Kinetic Dark</Text>
+          <Text style={styles.subtitle}>Hội viên &amp; Huấn luyện viên</Text>
         </View>
 
         <View style={styles.form}>
@@ -63,7 +63,7 @@ export default function LoginScreen() {
             <Text style={styles.label}>Số điện thoại</Text>
             <TextInput
               style={styles.input}
-              placeholder="Nhập số điện thoại của bạn"
+              placeholder="Nhập số điện thoại"
               placeholderTextColor="#555B57"
               keyboardType="phone-pad"
               value={phone}
@@ -90,7 +90,7 @@ export default function LoginScreen() {
             activeOpacity={0.8}
           >
             <Text style={styles.buttonText}>
-              {isLoggingIn ? 'Đang xác thực...' : 'Đăng Nhập Hệ Thống'}
+              {isLoggingIn ? 'Đang đăng nhập...' : 'Đăng nhập'}
             </Text>
           </TouchableOpacity>
         </View>

@@ -25,8 +25,8 @@ export default function ClientsScreen() {
   return (
     <SafeAreaView style={styles.container}>
       <View style={styles.header}>
-        <Text style={styles.headerSubtitle}>QUẢN LÝ KHÁCH HÀNG</Text>
-        <Text style={styles.headerTitle}>Hội Viên Kèm PT</Text>
+        <Text style={styles.headerSubtitle}>HỌC VIÊN</Text>
+        <Text style={styles.headerTitle}>Hội viên đang kèm</Text>
       </View>
 
       <ScrollView
@@ -43,6 +43,12 @@ export default function ClientsScreen() {
           const latest = c.bodyMetrics && c.bodyMetrics.length > 0 ? c.bodyMetrics[0] : null;
           const fat = latest?.bodyFat !== undefined && latest?.bodyFat !== null ? `${latest.bodyFat}%` : '--';
           const muscle = latest?.muscleMass !== undefined && latest?.muscleMass !== null ? `${latest.muscleMass}kg` : '--';
+          const ptLeft = c.remainingPtSessions ?? 0;
+          const activeSub = c.subscriptions?.[0];
+          const daysLeft = activeSub?.endDate
+            ? Math.ceil((new Date(activeSub.endDate).getTime() - Date.now()) / 86400000)
+            : null;
+          const needsRenewalAlert = ptLeft <= 3 || (daysLeft !== null && daysLeft <= 7);
 
           return (
             <View key={c.id} style={styles.clientCard}>
@@ -51,7 +57,23 @@ export default function ClientsScreen() {
               </View>
 
               <View style={styles.clientInfo}>
-                <Text style={styles.clientName}>{c.user?.fullName}</Text>
+                <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 4 }}>
+                  <Text style={styles.clientName}>{c.user?.fullName}</Text>
+                  {needsRenewalAlert && (
+                    <View style={{
+                      backgroundColor: 'rgba(255, 90, 54, 0.16)',
+                      borderColor: COLORS.accentCoral,
+                      borderWidth: 1,
+                      paddingHorizontal: 8,
+                      paddingVertical: 2,
+                      borderRadius: 999,
+                    }}>
+                      <Text style={{ color: COLORS.accentCoral, fontSize: 10, fontWeight: '800' }}>
+                        {ptLeft <= 3 ? `Còn ${ptLeft} buổi PT` : `Hết hạn ${Math.max(0, daysLeft || 0)}d`}
+                      </Text>
+                    </View>
+                  )}
+                </View>
                 <View style={styles.statsRow}>
                   <Activity color={COLORS.accentVolt} size={13} style={{ marginRight: 6 }} />
                   <Text style={styles.statsText}>

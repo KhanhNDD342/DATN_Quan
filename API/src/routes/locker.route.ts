@@ -1,9 +1,12 @@
 import { Router } from 'express';
 import type { Request, Response } from 'express';
 import { PrismaClient } from '@prisma/client';
+import { authenticateJWT, authorizeRoles } from '../middleware/auth.middleware.js';
 
 const router = Router();
 const prisma = new PrismaClient();
+
+router.use(authenticateJWT, authorizeRoles('ADMIN', 'RECEPTIONIST'));
 
 // 1. Lấy danh sách toàn bộ dãy Locker
 router.get('/', async (req: Request, res: Response) => {

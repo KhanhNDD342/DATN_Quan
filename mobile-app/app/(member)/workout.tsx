@@ -52,8 +52,8 @@ export default function WorkoutLogsScreen() {
     <SafeAreaView style={styles.container}>
       {/* Header */}
       <View style={styles.header}>
-        <Text style={styles.headerSubtitle}>GIÁO ÁN ĐIỆN TỬ</Text>
-        <Text style={styles.headerTitle}>Nhật Ký Tập Luyện</Text>
+        <Text style={styles.headerSubtitle}>GIÁO ÁN TẬP LUYỆN</Text>
+        <Text style={styles.headerTitle}>Nhật ký tập luyện</Text>
       </View>
 
       <ScrollView

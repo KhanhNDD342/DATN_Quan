@@ -90,8 +90,8 @@ export default function BookingScreen() {
                   style={[styles.trainerCard, selectedTrainer?.id === t.id && styles.trainerCardActive]}
                 >
                   <View style={styles.avatarContainer}>
-                    {t.avatarUrl ? (
-                      <Image source={{ uri: t.avatarUrl }} style={styles.avatar} />
+                    {(t.user?.avatarUrl || t.avatarUrl) ? (
+                      <Image source={{ uri: t.user?.avatarUrl || t.avatarUrl }} style={styles.avatar} />
                     ) : (
                       <User color={COLORS.textSecondary} size={32} />
                     )}

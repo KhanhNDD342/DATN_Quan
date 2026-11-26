@@ -44,14 +44,14 @@ export default function InbodyScreen() {
    return (
       <SafeAreaView style={styles.container}>
          <View style={styles.header}>
-            <Text style={styles.headerTitle}>Body Tracker</Text>
+            <Text style={styles.headerTitle}>Chỉ số cơ thể</Text>
          </View>
 
          <ScrollView refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={COLORS.primary} />} style={styles.scroll}>
             {lastMetric ? (
                <>
                   <View style={styles.chartCard}>
-                     <Text style={styles.chartTitle}>CHỈ SỐ ĐO GẦN NHẤT</Text>
+                     <Text style={styles.chartTitle}>LẦN ĐO GẦN NHẤT</Text>
                      <Svg height={config.size} width={config.size}>
                         {axes.map((a, i) => {
                            const p = getPoint(100, i, 5, 0.8);
@@ -85,13 +85,13 @@ export default function InbodyScreen() {
                         <Text style={styles.statValue}>{lastMetric.muscleMass || '--'} kg</Text>
                      </View>
 
-                     <Text style={styles.footerText}>Các chỉ số được đo đạc và cập nhật bởi Huấn Luyện Viên cá nhân của bạn.</Text>
+                     <Text style={styles.footerText}>Các chỉ số do PT đo và cập nhật sau mỗi lần kiểm tra Inbody.</Text>
                   </View>
                </>
             ) : (
                <View style={styles.emptyState}>
                   <Text style={styles.emptyTitle}>Chưa có dữ liệu Inbody</Text>
-                  <Text style={styles.emptySubtitle}>Hãy yêu cầu PT của bạn thực hiện đo Inbody và tải lên hệ thống để cập nhật kết quả tại đây.</Text>
+                  <Text style={styles.emptySubtitle}>Khi PT đo Inbody cho bạn, các chỉ số sẽ hiển thị ở đây.</Text>
                </View>
             )}
          </ScrollView>

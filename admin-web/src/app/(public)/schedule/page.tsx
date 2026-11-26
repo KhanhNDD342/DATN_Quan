@@ -26,12 +26,18 @@ export default function PublicSchedulePage() {
       return;
     }
 
+    const memberProfileId = currentUser.memberProfile?.id;
+    if (!memberProfileId) {
+      alert('Chỉ tài khoản Hội viên mới có thể đặt chỗ tham gia lớp học.');
+      return;
+    }
+
     setIsProcessing(true);
     try {
-      await bookClass(currentUser.id, cls.id, cls.startTime, cls.endTime);
+      await bookClass(memberProfileId, cls.id, cls.startTime, cls.endTime);
       setBookSuccess(true);
     } catch (e: any) {
-      alert("Đăng ký không thành công. Vui lòng thử lại sau.");
+      alert(e?.error || e?.message || 'Đăng ký không thành công. Vui lòng thử lại sau.');
     } finally {
       setIsProcessing(false);
     }
@@ -41,8 +47,8 @@ export default function PublicSchedulePage() {
     <div className="min-h-screen bg-dark-bg py-24 relative mt-20">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
         <div className="mb-12">
-          <h1 className="text-4xl md:text-5xl font-black uppercase tracking-tighter mb-4">Lịch Học <span className="neon-text">Hàng Tuần</span></h1>
-          <p className="text-gray-400 max-w-xl">Khám phá các lớp học bùng nổ cùng cộng đồng TitanGym. Hội viên có thể đăng ký giữ chỗ trực tuyến ngay tại đây.</p>
+          <h1 className="text-4xl md:text-5xl font-black uppercase tracking-tighter mb-4">Lịch lớp học <span className="neon-text">tuần này</span></h1>
+          <p className="text-gray-400 max-w-xl">Khung giờ các lớp Yoga, Pilates, Kickfit và Zumba. Hội viên có thể giữ chỗ trực tiếp tại đây.</p>
         </div>
 
         <div className="grid gap-6">
@@ -92,7 +98,7 @@ export default function PublicSchedulePage() {
           <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
             <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="absolute inset-0 bg-black/80 backdrop-blur-sm" onClick={() => setAuthNeeded(false)} />
             <motion.div initial={{ scale: 0.95 }} animate={{ scale: 1 }} exit={{ scale: 0.95 }} className="relative bg-dark-card border border-white/10 p-8 rounded-2xl max-w-sm text-center shadow-2xl">
-              <h3 className="text-xl font-bold mb-4 uppercase tracking-tight">Khoan đã!</h3>
+              <h3 className="text-xl font-bold mb-4 uppercase tracking-tight">Cần đăng nhập</h3>
               <p className="text-gray-400 mb-6">Bạn cần đăng nhập tài khoản Hội viên để đăng ký tham gia lớp học này.</p>
               <button onClick={() => setAuthNeeded(false)} className="bg-neon-blue text-black font-bold py-3 px-8 rounded-xl hover:bg-white transition-all uppercase tracking-wide text-sm">Đã hiểu</button>
             </motion.div>
@@ -109,9 +115,9 @@ export default function PublicSchedulePage() {
               <div className="w-16 h-16 bg-neon-green/20 rounded-full flex items-center justify-center mx-auto mb-4">
                 <CheckCircle className="w-8 h-8 text-neon-green" />
               </div>
-              <h3 className="text-xl font-bold mb-2 uppercase tracking-tight text-neon-green">Giữ Chỗ Thành Công!</h3>
-              <p className="text-gray-400 mb-6">Bạn đã có một suất tập tại lớp học này. Hẹn gặp bạn tại phòng gym!</p>
-              <button onClick={() => setBookSuccess(false)} className="w-full bg-white/10 text-white font-bold py-3 px-6 rounded-xl hover:bg-neon-blue hover:text-black transition-all border border-white/10">Quá Tuyệt Vời</button>
+              <h3 className="text-xl font-bold mb-2 uppercase tracking-tight text-neon-green">Giữ chỗ thành công</h3>
+              <p className="text-gray-400 mb-6">Đã ghi nhận suất tập của bạn cho lớp học này.</p>
+              <button onClick={() => setBookSuccess(false)} className="w-full bg-white/10 text-white font-bold py-3 px-6 rounded-xl hover:bg-neon-blue hover:text-black transition-all border border-white/10">Đóng</button>
             </motion.div>
           </div>
         )}

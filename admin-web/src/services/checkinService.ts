@@ -5,6 +5,7 @@ export interface MemberLookupResponse {
   memberId: number;
   name: string;
   phone: string;
+  avatarUrl?: string | null;
   hasAccess: boolean;
   plan: string;
   expireDate: string;

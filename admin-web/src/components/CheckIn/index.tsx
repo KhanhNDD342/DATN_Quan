@@ -1,9 +1,10 @@
 'use client';
 
 import { useState } from 'react';
-import { ScanFace, Fingerprint, CheckCircle, XCircle, Search, UserCircle2, ArrowRight } from 'lucide-react';
+import { ScanFace, Fingerprint, CheckCircle, XCircle, Search, UserCircle2 } from 'lucide-react';
 import { useToast } from '@/context/ToastContext';
 import { useCheckIn } from '@/hooks/useCheckIn';
+import { checkinService } from '@/services/checkinService';
 
 export default function CheckIn() {
   const { showToast } = useToast();
@@ -25,19 +26,24 @@ export default function CheckIn() {
 
   const manualUnlock = async () => {
     if (!member) {
-      showToast('Cổng mở cho khách vãng lai', 'info');
+      showToast('Cổng mở cho khách vãng lai (Free Trial)', 'info');
       return;
     }
-    showToast('Đã mở cổng cưỡng chế thành công!', 'success');
+    try {
+      await checkinService.record(member.memberId, 'MANUAL');
+      showToast(`Đã mở cổng thủ công cho ${member.name}`, 'success');
+    } catch (e: any) {
+      showToast('Không thể ghi nhận lượt check-in: ' + (e?.error || e?.message), 'error');
+    }
   };
 
   return (
     <div className="h-[calc(100vh-120px)] flex flex-col space-y-6">
       {/* Header */}
       <div>
-        <h1 className="text-2xl font-black text-[#18181B] tracking-tight">Trạm Kiểm Soát Ra Vào (Check-in)</h1>
+        <h1 className="text-2xl font-black text-[#18181B] tracking-tight">Cổng kiểm soát check-in</h1>
         <p className="text-xs text-[#6E6E77] mt-1">
-          Giám sát cổng từ tự động. Quét thẻ hội viên, mã QR hoặc tra cứu theo số điện thoại theo thời gian thực.
+          Quét mã QR từ app hội viên, mã vân tay hoặc nhập số điện thoại để kiểm tra hạn gói.
         </p>
       </div>
 
@@ -69,10 +75,10 @@ export default function CheckIn() {
                   <CheckCircle className="w-12 h-12" />
                 </div>
                 <h2 className="text-2xl font-black text-[#15803D] uppercase tracking-wider">
-                  Xác Thực Thành Công
+                  Hợp lệ, đã mở cổng
                 </h2>
                 <p className="text-xs font-semibold text-[#18181B] mt-2">
-                  Cổng từ đã mở. Xin chào mừng <span className="font-bold text-[#EA580C]">{member?.name}</span>!
+                  Xin chào <span className="font-bold text-[#EA580C]">{member?.name}</span>!
                 </p>
               </div>
             )}
@@ -83,7 +89,7 @@ export default function CheckIn() {
                   <XCircle className="w-12 h-12" />
                 </div>
                 <h2 className="text-2xl font-black text-red-600 uppercase tracking-wider">
-                  Từ Chối Truy Cập
+                  Từ chối vào cổng
                 </h2>
                 <p className="text-xs text-[#6E6E77] mt-2">
                   {member ? 'Gói tập của hội viên đã hết hạn hiệu lực.' : 'Không tìm thấy dữ liệu thẻ hoặc số điện thoại này.'}
@@ -107,10 +113,14 @@ export default function CheckIn() {
             ) : (
               <div className="space-y-5">
                 <div className="flex items-center gap-3.5 p-3.5 bg-[#F7F7F5] rounded-xl border border-[#E4E4E0]">
-                  <div className={`w-12 h-12 rounded-full flex items-center justify-center border font-bold text-sm ${
+                  <div className={`w-12 h-12 rounded-full flex items-center justify-center border font-bold text-sm overflow-hidden shrink-0 ${
                     member.hasAccess ? 'bg-green-50 text-[#15803D] border-green-200' : 'bg-red-50 text-red-600 border-red-200'
                   }`}>
-                    {member.name.charAt(0)}
+                    {member.avatarUrl ? (
+                      <img src={member.avatarUrl} alt={member.name} className="w-full h-full object-cover" />
+                    ) : (
+                      member.name.charAt(0)
+                    )}
                   </div>
                   <div>
                     <h4 className="font-bold text-sm text-[#18181B]">{member.name}</h4>
@@ -160,12 +170,12 @@ export default function CheckIn() {
                 className="w-full pl-10 pr-4 py-2.5 bg-[#F7F7F5] border border-[#E4E4E0] rounded-xl text-xs text-[#18181B] placeholder-[#6E6E77] focus:outline-hidden focus:border-[#EA580C]"
               />
             </form>
-            <button
-              onClick={manualUnlock}
-              className="w-full py-2.5 px-4 bg-[#FFFFFF] border border-[#E4E4E0] text-[#18181B] hover:bg-[#F7F7F5] font-bold text-xs rounded-xl transition-all cursor-pointer"
-            >
-              Mở Cổng Khách Vãng Lai / Cưỡng Chế
-            </button>
+              <button
+                onClick={manualUnlock}
+                className="w-full py-2.5 px-4 bg-[#FFFFFF] border border-[#E4E4E0] text-[#18181B] hover:bg-[#F7F7F5] font-bold text-xs rounded-xl transition-all cursor-pointer"
+              >
+                Mở cổng thủ công
+              </button>
           </div>
         </div>
       </div>

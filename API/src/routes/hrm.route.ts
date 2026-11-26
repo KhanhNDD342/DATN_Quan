@@ -1,9 +1,13 @@
 import { Router } from 'express';
 import type { Request, Response } from 'express';
 import { PrismaClient } from '@prisma/client';
+import { authenticateJWT, authorizeRoles } from '../middleware/auth.middleware.js';
 
 const router = Router();
 const prisma = new PrismaClient();
+
+// Bảo vệ toàn bộ phân hệ HRM bằng RBAC (chỉ ADMIN)
+router.use(authenticateJWT, authorizeRoles('ADMIN'));
 
 // ==========================================
 // 1. LỊCH TRỰC CA (STAFF SHIFTS)
@@ -30,7 +34,16 @@ router.get('/shifts', async (req: Request, res: Response) => {
       },
       orderBy: { startTime: 'asc' }
     });
-    res.json(shifts);
+    res.json(shifts.map((s) => {
+      const hours = new Date(s.endTime).getTime() - new Date(s.startTime).getTime();
+      const shiftType = hours >= 10 * 3600000 ? 'FULL_DAY' : new Date(s.startTime).getHours() < 12 ? 'MORNING' : 'AFTERNOON';
+      return {
+        ...s,
+        staffId: s.userId,
+        shiftDate: s.startTime,
+        shiftType
+      };
+    }));
   } catch (error: any) {
     res.status(500).json({ error: error.message });
   }
@@ -240,7 +253,12 @@ router.get('/commissions/logs', async (req: Request, res: Response) => {
     ]);
 
     res.json({
-      data: logs,
+      data: logs.map((l) => ({
+        ...l,
+        staffId: l.userId,
+        commissionAmount: l.amount,
+        generatedAt: l.createdAt
+      })),
       totalAmount: sumResult._sum.amount || 0,
       total: totalCount,
       page,
@@ -284,6 +302,8 @@ router.get('/kpi', async (req: Request, res: Response) => {
 
       return {
         ...k,
+        staffId: k.userId,
+        kpiScore: achievementPercent,
         achievementPercent,
         performanceRating
       };
@@ -386,16 +406,27 @@ router.get('/payroll', async (req: Request, res: Response) => {
       orderBy: { role: 'asc' }
     });
 
+    const generatedAt = new Date().toISOString();
     const payrollList = await Promise.all(staffUsers.map(async (u) => {
       // 1. Tổng hoa hồng thực tế trong tháng từ CommissionLog
-      const commSum = await prisma.commissionLog.aggregate({
-        where: {
-          userId: u.id,
-          createdAt: { gte: startDate, lt: endDate }
-        },
-        _sum: { amount: true }
-      });
+      const [commSum, salesSum] = await Promise.all([
+        prisma.commissionLog.aggregate({
+          where: {
+            userId: u.id,
+            createdAt: { gte: startDate, lt: endDate }
+          },
+          _sum: { amount: true }
+        }),
+        prisma.invoice.aggregate({
+          where: {
+            cashierId: u.id,
+            createdAt: { gte: startDate, lt: endDate }
+          },
+          _sum: { totalAmount: true }
+        })
+      ]);
       const totalCommission = commSum._sum.amount || 0;
+      const totalSales = salesSum._sum.totalAmount || 0;
 
       // 2. Số ca trực trong tháng
       const shiftCount = await prisma.staffShift.count({
@@ -428,15 +459,22 @@ router.get('/payroll', async (req: Request, res: Response) => {
       const netSalary = baseSalary + totalCommission;
 
       return {
+        staffId: u.id,
         user: u,
         month,
         year,
+        calculationMonth: month,
+        calculationYear: year,
         baseSalary,
+        totalSales,
         totalCommission,
+        commissionAmount: totalCommission,
+        generatedAt,
         shiftCount,
         targetKpi,
         achievedKpi,
         kpiPercent,
+        kpiScore: kpiPercent,
         performanceRating,
         netSalary
       };

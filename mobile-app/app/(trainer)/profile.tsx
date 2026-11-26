@@ -74,8 +74,8 @@ export default function ProfileScreen() {
             <SafeAreaView style={styles.container}>
                <ScrollView style={styles.scroll} contentContainerStyle={{ paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
                   <View style={styles.editHeader}>
-                     <Text style={styles.editTitle}>Chỉnh Sửa Hồ Sơ PT</Text>
-                     <Text style={styles.editSubtitle}>Thông tin hiển thị cho học viên và bộ phận quản lý</Text>
+                     <Text style={styles.editTitle}>Sửa hồ sơ PT</Text>
+                     <Text style={styles.editSubtitle}>Thông tin hiển thị với hội viên khi đặt lịch</Text>
                   </View>
 
                   <View style={styles.avatarPickerSection}>

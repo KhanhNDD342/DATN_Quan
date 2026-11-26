@@ -8,6 +8,7 @@ export function useBooking() {
   const router = useRouter();
   const [loading, setLoading] = useState(true);
   const [activeSub, setActiveSub] = useState<any>(null);
+  const [remainingPtSessions, setRemainingPtSessions] = useState<number>(0);
   const [trainers, setTrainers] = useState<any[]>([]);
   const [selectedTrainer, setSelectedTrainer] = useState<any>(null);
   const [availability, setAvailability] = useState<any[]>([]);
@@ -24,6 +25,7 @@ export function useBooking() {
           memberService.getGroupClasses()
        ]);
        setActiveSub(dash.activeSubscription);
+       setRemainingPtSessions(dash.remainingPtSessions ?? 0);
        setTrainers(trainersData);
        setGroupClasses(classesRes.data || []);
        
@@ -61,7 +63,7 @@ export function useBooking() {
   const handleConfirmPTBooking = async () => {
     if (!selectedSlot || !selectedTrainer) return;
 
-    if (!activeSub || activeSub.remainingPtSessions <= 0) {
+    if (remainingPtSessions <= 0) {
       Alert.alert(
         'Hết buổi PT',
         'Bạn đã hết buổi tập PT hoặc chưa có gói tập. Vui lòng mua thêm để tiếp tục đặt lịch.',
