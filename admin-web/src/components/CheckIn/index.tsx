@@ -1,7 +1,8 @@
 'use client';
 
-import { useState } from 'react';
-import { ScanFace, Fingerprint, CheckCircle, XCircle, Search, UserCircle2 } from 'lucide-react';
+import { useState, useRef, useEffect, useCallback } from 'react';
+import jsQR from 'jsqr';
+import { ScanFace, Fingerprint, CheckCircle, XCircle, Search, UserCircle2, Camera, CameraOff } from 'lucide-react';
 import { useToast } from '@/context/ToastContext';
 import { useCheckIn } from '@/hooks/useCheckIn';
 import { checkinService } from '@/services/checkinService';
@@ -10,6 +11,91 @@ export default function CheckIn() {
   const { showToast } = useToast();
   const { status, member, lookup, reset } = useCheckIn();
   const [phoneInput, setPhoneInput] = useState('');
+  const [cameraOpen, setCameraOpen] = useState(false);
+
+  const videoRef = useRef<HTMLVideoElement | null>(null);
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const streamRef = useRef<MediaStream | null>(null);
+  const rafRef = useRef<number | null>(null);
+  const lastScanRef = useRef<{ payload: string; at: number }>({ payload: '', at: 0 });
+
+  const stopCamera = useCallback(() => {
+    if (rafRef.current !== null) {
+      cancelAnimationFrame(rafRef.current);
+      rafRef.current = null;
+    }
+    if (streamRef.current) {
+      streamRef.current.getTracks().forEach((t) => t.stop());
+      streamRef.current = null;
+    }
+    if (videoRef.current) {
+      videoRef.current.srcObject = null;
+    }
+    setCameraOpen(false);
+  }, []);
+
+  useEffect(() => {
+    return () => stopCamera();
+  }, [stopCamera]);
+
+  const scanFrame = useCallback(() => {
+    const video = videoRef.current;
+    const canvas = canvasRef.current;
+    if (!video || !canvas) return;
+
+    if (video.readyState === video.HAVE_ENOUGH_DATA) {
+      canvas.width = video.videoWidth;
+      canvas.height = video.videoHeight;
+      const ctx = canvas.getContext('2d', { willReadFrequently: true });
+      if (ctx) {
+        ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+        const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+        const code = jsQR(imageData.data, imageData.width, imageData.height, { inversionAttempts: 'dontInvert' });
+        if (code?.data) {
+          const now = Date.now();
+          if (code.data !== lastScanRef.current.payload || now - lastScanRef.current.at > 3000) {
+            lastScanRef.current = { payload: code.data, at: now };
+            setPhoneInput(code.data);
+            lookup(code.data)
+              .then(() => setTimeout(reset, 6000))
+              .catch((e: any) => {
+                showToast('Lỗi tra cứu QR: ' + (e?.error || e?.message), 'error');
+                setTimeout(reset, 4000);
+              });
+          }
+        }
+      }
+    }
+    rafRef.current = requestAnimationFrame(scanFrame);
+  }, [lookup, reset, showToast]);
+
+  const toggleCamera = async () => {
+    if (cameraOpen) {
+      stopCamera();
+      return;
+    }
+    try {
+      if (!navigator.mediaDevices?.getUserMedia) {
+        showToast('Trình duyệt không hỗ trợ mở camera.', 'error');
+        return;
+      }
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: 'environment' }
+      });
+      streamRef.current = stream;
+      setCameraOpen(true);
+      requestAnimationFrame(() => {
+        if (videoRef.current) {
+          videoRef.current.srcObject = stream;
+          videoRef.current.play().catch(() => null);
+          rafRef.current = requestAnimationFrame(scanFrame);
+        }
+      });
+    } catch {
+      showToast('Không mở được camera. Kiểm tra quyền truy cập hoặc thiết bị camera.', 'error');
+      stopCamera();
+    }
+  };
 
   const handleLookup = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
@@ -158,8 +244,27 @@ export default function CheckIn() {
             )}
           </div>
 
-          {/* Form Tra Cứu Nhanh & Mở Thủ Công */}
+          {/* Form Tra Cứu Nhanh & Camera QR */}
           <div className="pt-6 border-t border-[#E4E4E0] space-y-3 mt-6">
+            {cameraOpen && (
+              <div className="relative rounded-xl overflow-hidden border border-[#E4E4E0] bg-black aspect-video">
+                <video ref={videoRef} playsInline muted className="w-full h-full object-cover" />
+                <canvas ref={canvasRef} className="hidden" />
+                <div className="absolute inset-0 border-2 border-[#EA580C]/70 rounded-xl pointer-events-none" />
+              </div>
+            )}
+            <button
+              type="button"
+              onClick={toggleCamera}
+              className={`w-full py-2.5 px-4 border font-bold text-xs rounded-xl transition-all cursor-pointer flex items-center justify-center gap-2 ${
+                cameraOpen
+                  ? 'bg-red-50 border-red-200 text-red-600 hover:bg-red-100'
+                  : 'bg-[#EA580C] border-[#EA580C] text-white hover:bg-[#EA580C]/90'
+              }`}
+            >
+              {cameraOpen ? <CameraOff className="w-4 h-4" /> : <Camera className="w-4 h-4" />}
+              {cameraOpen ? 'Tắt camera quét QR' : 'Mở camera quét QR'}
+            </button>
             <form onSubmit={handleLookup} className="relative">
               <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#6E6E77] w-4 h-4 cursor-pointer" onClick={handleLookup} />
               <input
