@@ -69,27 +69,8 @@ export default function MembershipScreen() {
     }
   };
 
-  const handlePurchase = async (plan: any) => {
-    console.log('[Membership] handlePurchase clicked:', { planId: plan?.id, name: plan?.name, price: plan?.price });
-    setBuying(true);
-    try {
-      const redirectUrl = Linking.createURL('payment-result');
-      console.log('[Membership] Calling createMomoPayment with redirectUrl:', redirectUrl);
-      const res = await memberService.createMomoPayment(plan.price, plan.id, redirectUrl);
-      console.log('[Membership] createMomoPayment response:', JSON.stringify(res));
-      if (res?.payUrl) {
-        console.log('[Membership] Opening payUrl:', res.payUrl);
-        await Linking.openURL(res.payUrl);
-      } else {
-        console.warn('[Membership] Missing payUrl in response:', res);
-        Alert.alert('Lỗi', 'Không nhận được liên kết thanh toán từ MoMo.');
-      }
-    } catch (e: any) {
-      console.error('[Membership] handlePurchase error:', e?.response?.status, e?.response?.data || e?.message || e);
-      Alert.alert('Lỗi', e.response?.data?.error || e.message || 'Không thể tạo giao dịch MoMo');
-    } finally {
-      setBuying(false);
-    }
+  const handlePurchase = (plan: any) => {
+    setSelectedPlan(plan);
   };
 
   const handleConfirmCardPayment = async () => {
