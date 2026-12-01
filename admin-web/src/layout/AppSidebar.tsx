@@ -4,6 +4,7 @@ import React from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useSidebar } from '@/context/SidebarContext';
+import { useAuth } from '@/context/AuthContext';
 import {
   LayoutDashboard,
   Users,
@@ -20,22 +21,24 @@ interface NavItem {
   name: string;
   href: string;
   icon: React.ComponentType<{ className?: string }>;
+  roles?: string[];
 }
 
 const navItems: NavItem[] = [
-  { name: 'Tổng quan', href: '/dashboard', icon: LayoutDashboard },
-  { name: 'Nhân sự', href: '/staff', icon: Users },
-  { name: 'Hội viên', href: '/members', icon: UserCheck },
-  { name: 'Gói tập & lớp', href: '/catalog', icon: Dumbbell },
-  { name: 'Thu ngân POS', href: '/pos', icon: CreditCard },
-  { name: 'Kho hàng', href: '/inventory', icon: Package },
-  { name: 'Tủ đồ', href: '/locker', icon: KeyRound },
-  { name: 'Cổng check-in', href: '/check-in', icon: QrCode },
+  { name: 'Tổng quan', href: '/dashboard', icon: LayoutDashboard, roles: ['ADMIN'] },
+  { name: 'Nhân sự', href: '/staff', icon: Users, roles: ['ADMIN'] },
+  { name: 'Hội viên', href: '/members', icon: UserCheck, roles: ['ADMIN', 'RECEPTIONIST'] },
+  { name: 'Gói tập & lớp', href: '/catalog', icon: Dumbbell, roles: ['ADMIN'] },
+  { name: 'Thu ngân POS', href: '/pos', icon: CreditCard, roles: ['ADMIN', 'RECEPTIONIST'] },
+  { name: 'Kho hàng', href: '/inventory', icon: Package, roles: ['ADMIN', 'RECEPTIONIST'] },
+  { name: 'Tủ đồ', href: '/locker', icon: KeyRound, roles: ['ADMIN', 'RECEPTIONIST'] },
+  { name: 'Cổng check-in', href: '/check-in', icon: QrCode, roles: ['ADMIN', 'RECEPTIONIST'] },
 ];
 
 export default function AppSidebar() {
   const pathname = usePathname();
   const { isExpanded, isMobileOpen, isHovered, setIsHovered } = useSidebar();
+  const { currentUser } = useAuth();
 
   const isWide = isExpanded || isHovered;
 
@@ -69,7 +72,9 @@ export default function AppSidebar() {
 
       {/* Navigation List */}
       <nav className="flex-1 px-3 py-6 space-y-1.5 overflow-y-auto overflow-x-hidden">
-        {navItems.map((item) => {
+        {navItems
+          .filter((item) => !item.roles || (currentUser?.role && item.roles.includes(currentUser.role)))
+          .map((item) => {
           const isActive = pathname === item.href;
           const Icon = item.icon;
 
