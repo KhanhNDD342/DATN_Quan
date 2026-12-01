@@ -167,4 +167,100 @@ router.post('/momo-ipn', async (req: Request, res: Response) => {
   res.status(204).send();
 });
 
+// Thanh toán bằng mã thẻ thanh toán (Test / Demo Card)
+router.post('/card', async (req: Request, res: Response) => {
+  try {
+    let { planId, memberId, cardNumber } = req.body;
+    if (!memberId) {
+      memberId = await getMemberId(req);
+    }
+    if (!memberId) {
+      return res.status(401).json({ error: 'Vui lòng đăng nhập tài khoản hội viên' });
+    }
+    if (!planId) {
+      return res.status(400).json({ error: 'Thiếu thông tin gói tập (planId)' });
+    }
+
+    const digitsOnly = String(cardNumber || '').replace(/\s+/g, '');
+    if (!/^\d{12,19}$/.test(digitsOnly)) {
+      return res.status(400).json({ error: 'Số thẻ thanh toán không hợp lệ (cần 12-19 chữ số)' });
+    }
+
+    const plan = await prisma.membershipPlan.findUnique({ where: { id: Number(planId) } });
+    if (!plan) {
+      return res.status(404).json({ error: 'Gói tập không tồn tại' });
+    }
+
+    const systemAdmin = await prisma.user.findFirst({ where: { role: 'ADMIN' } });
+    const cashierId = systemAdmin ? systemAdmin.id : 1;
+    const mId = Number(memberId);
+
+    const existingSub = await prisma.memberSubscription.findFirst({
+      where: { memberId: mId, status: 'ACTIVE', endDate: { gte: new Date() } },
+      include: { plan: true }
+    });
+
+    const result = await prisma.$transaction(async (tx) => {
+      const invoice = await tx.invoice.create({
+        data: {
+          cashierId,
+          memberId: mId,
+          totalAmount: plan.price,
+          paymentMethod: 'CARD',
+          items: {
+            create: [{
+              planId: plan.id,
+              quantity: 1,
+              unitPrice: plan.price,
+              subTotal: plan.price
+            }]
+          }
+        },
+        include: { items: true }
+      });
+
+      let subscription;
+      if (existingSub && existingSub.plan.tag === plan.tag) {
+        const newEndDate = new Date(existingSub.endDate);
+        newEndDate.setDate(newEndDate.getDate() + plan.durationDays);
+        subscription = await tx.memberSubscription.update({
+          where: { id: existingSub.id },
+          data: {
+            endDate: newEndDate,
+            grantedPtSessions: existingSub.grantedPtSessions + plan.ptSessions
+          }
+        });
+      } else {
+        const endDate = new Date();
+        endDate.setDate(endDate.getDate() + plan.durationDays);
+        subscription = await tx.memberSubscription.create({
+          data: {
+            memberId: mId,
+            planId: plan.id,
+            startDate: new Date(),
+            endDate,
+            grantedPtSessions: plan.ptSessions,
+            status: 'ACTIVE'
+          }
+        });
+      }
+
+      await tx.memberProfile.update({
+        where: { id: mId },
+        data: { remainingPtSessions: { increment: plan.ptSessions } }
+      });
+
+      return { invoice, subscription };
+    });
+
+    res.json({
+      success: true,
+      message: 'Thanh toán thẻ thành công',
+      ...result
+    });
+  } catch (error: any) {
+    res.status(500).json({ error: `Lỗi thanh toán thẻ: ${error.message}` });
+  }
+});
+
 export default router;

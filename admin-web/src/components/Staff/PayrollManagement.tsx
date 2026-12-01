@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { DollarSign, Percent, Plus, Trash2, Award, TrendingUp, Users, Calendar } from 'lucide-react';
+import { DollarSign, Percent, Plus, Trash2, Award, TrendingUp, Users, Calendar, Pencil, Check, X } from 'lucide-react';
 import { HRMType } from '@/types';
 import { formatVND } from '@/libs/utils';
 import ModalCommissionRate from './ModalCommissionRate';
@@ -11,15 +11,20 @@ interface PayrollManagementProps {
   rates: HRMType.CommissionRate[];
   onSaveRate: (data: HRMType.CommissionRateInput) => Promise<any>;
   onDeleteRate: (id: number) => Promise<any>;
+  onUpdateBaseSalary?: (staffId: number, baseSalary: number) => Promise<any>;
 }
 
 export default function PayrollManagement({
   payroll,
   rates,
   onSaveRate,
-  onDeleteRate
+  onDeleteRate,
+  onUpdateBaseSalary
 }: PayrollManagementProps) {
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [editingStaffId, setEditingStaffId] = useState<number | null>(null);
+  const [editingSalary, setEditingSalary] = useState<string>('');
+  const [savingSalary, setSavingSalary] = useState(false);
 
   const totalPayroll = payroll.reduce((sum, p) => sum + p.netSalary, 0);
   const totalCommission = payroll.reduce((sum, p) => sum + p.totalCommission, 0);
@@ -128,7 +133,59 @@ export default function PayrollManagement({
                       </div>
                     </td>
                     <td className="py-3.5 px-6 font-mono font-medium text-[#18181B]">
-                      {formatVND(p.baseSalary)}
+                      {editingStaffId === p.user.id ? (
+                        <div className="flex items-center gap-1.5">
+                          <input
+                            type="number"
+                            value={editingSalary}
+                            onChange={(e) => setEditingSalary(e.target.value)}
+                            className="w-28 px-2 py-1 text-xs font-mono border border-[#EA580C] rounded-lg focus:outline-none"
+                            min={0}
+                          />
+                          <button
+                            disabled={savingSalary}
+                            onClick={async () => {
+                              if (!onUpdateBaseSalary) return;
+                              const val = Number(editingSalary);
+                              if (Number.isNaN(val) || val < 0) return;
+                              setSavingSalary(true);
+                              try {
+                                await onUpdateBaseSalary(p.user.id, val);
+                                setEditingStaffId(null);
+                              } finally {
+                                setSavingSalary(false);
+                              }
+                            }}
+                            className="p-1 text-green-600 hover:bg-green-50 rounded cursor-pointer"
+                            title="Lưu"
+                          >
+                            <Check className="w-3.5 h-3.5" />
+                          </button>
+                          <button
+                            onClick={() => setEditingStaffId(null)}
+                            className="p-1 text-gray-500 hover:bg-gray-100 rounded cursor-pointer"
+                            title="Hủy"
+                          >
+                            <X className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      ) : (
+                        <div className="flex items-center gap-2">
+                          <span>{formatVND(p.baseSalary)}</span>
+                          {onUpdateBaseSalary && (
+                            <button
+                              onClick={() => {
+                                setEditingStaffId(p.user.id);
+                                setEditingSalary(String(p.baseSalary));
+                              }}
+                              className="p-1 text-[#6E6E77] hover:text-[#EA580C] hover:bg-[#F7F7F5] rounded transition-colors cursor-pointer"
+                              title="Chỉnh sửa lương cứng"
+                            >
+                              <Pencil className="w-3.5 h-3.5" />
+                            </button>
+                          )}
+                        </div>
+                      )}
                     </td>
                     <td className="py-3.5 px-6 font-mono font-semibold text-[#15803D]">
                       +{formatVND(p.totalCommission)}

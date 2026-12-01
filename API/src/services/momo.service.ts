@@ -31,7 +31,7 @@ export const momoService = {
       partnerCode: MOMO_CONFIG.partnerCode,
       redirectUrl: redirectUrl || MOMO_CONFIG.redirectUrl,
       requestId,
-      requestType: 'captureWallet',
+      requestType: 'payWithMethod',
     };
 
     const rawSignature = buildCreateSignature(payloadForSignature);

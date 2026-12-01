@@ -19,6 +19,8 @@ export const memberService = {
    getMembershipPlans: () => apiClient.get('/memberships/plans').then(res => res.data),
    purchaseSubscription: (planId: number) => apiClient.post('/memberships/subscribe', { planId }).then(res => res.data),
    createMomoPayment: (amount: number, planId: number, redirectUrl?: string) => apiClient.post('/payment/momo', { amount, planId, redirectUrl }).then(res => res.data),
+   payByCard: (data: { planId: number; cardNumber: string; cardHolder?: string; expiryDate?: string; cvv?: string }) =>
+      apiClient.post('/payment/card', data).then(res => res.data),
    getMyInvoices: () => apiClient.get('/pos/invoices?limit=20').then(res => res.data),
    getWorkoutLogs: () => apiClient.get('/workout/me').then(res => res.data),
 };

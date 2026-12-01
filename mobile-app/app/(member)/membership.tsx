@@ -1,4 +1,4 @@
-import { View, Text, TouchableOpacity, ScrollView, StyleSheet, Alert, ActivityIndicator, Image } from 'react-native';
+import { View, Text, TouchableOpacity, ScrollView, StyleSheet, Alert, ActivityIndicator, Image, Modal, TextInput } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useState, useEffect } from 'react';
 import { memberService } from '@/services/memberApi';
@@ -32,6 +32,11 @@ export default function MembershipScreen() {
   const [plans, setPlans] = useState<any[]>([]);
   const [invoices, setInvoices] = useState<any[]>([]);
   const [buying, setBuying] = useState(false);
+  const [selectedPlan, setSelectedPlan] = useState<any>(null);
+  const [cardNumber, setCardNumber] = useState('');
+  const [cardHolder, setCardHolder] = useState('');
+  const [expiryDate, setExpiryDate] = useState('');
+  const [cvv, setCvv] = useState('');
 
   useEffect(() => {
     loadData();
@@ -65,40 +70,50 @@ export default function MembershipScreen() {
   };
 
   const handlePurchase = async (plan: any) => {
-    Alert.alert(
-      'Xác nhận đăng ký gói',
-      `Bạn có chắc chắn muốn đăng ký gói "${plan.name}" với giá ${formatVND(plan.price)}?`,
-      [
-        { text: 'Hủy', style: 'cancel' },
-        {
-          text: 'Thanh toán MoMo',
-          onPress: async () => {
-            setBuying(true);
-            try {
-              const redirectUrl = Linking.createURL('/', { queryParams: { refresh: 'true' } });
-              const result = await memberService.createMomoPayment(plan.price, plan.id, redirectUrl);
+    setBuying(true);
+    try {
+      const redirectUrl = Linking.createURL('payment-result');
+      const res = await memberService.createMomoPayment(plan.id, plan.price, redirectUrl);
+      if (res?.payUrl) {
+        await Linking.openURL(res.payUrl);
+      } else {
+        Alert.alert('Lỗi', 'Không nhận được liên kết thanh toán từ MoMo.');
+      }
+    } catch (e: any) {
+      Alert.alert('Lỗi', e.response?.data?.error || e.message || 'Không thể tạo giao dịch MoMo');
+    } finally {
+      setBuying(false);
+    }
+  };
 
-              if (result.payUrl) {
-                Alert.alert(
-                  'Cổng thanh toán MoMo',
-                  'Chuyển sang ứng dụng MoMo để hoàn tất thanh toán an toàn.',
-                  [
-                    { text: 'Để sau', style: 'cancel' },
-                    { text: 'Mở MoMo ngay', onPress: () => Linking.openURL(result.payUrl) }
-                  ]
-                );
-              } else {
-                throw new Error('Không lấy được liên kết thanh toán MoMo');
-              }
-            } catch (e: any) {
-              Alert.alert('Lỗi', e.response?.data?.error || e.message || 'Không thể tạo giao dịch thanh toán');
-            } finally {
-              setBuying(false);
-            }
-          }
-        }
-      ]
-    );
+  const handleConfirmCardPayment = async () => {
+    if (!selectedPlan) return;
+    const digitsOnly = cardNumber.replace(/\s+/g, '');
+    if (!/^\d{12,19}$/.test(digitsOnly)) {
+      Alert.alert('Lỗi', 'Vui lòng nhập số thẻ hợp lệ (12-19 chữ số).');
+      return;
+    }
+    setBuying(true);
+    try {
+      await memberService.payByCard({
+        planId: selectedPlan.id,
+        cardNumber: digitsOnly,
+        cardHolder: cardHolder.trim() || undefined,
+        expiryDate: expiryDate.trim() || undefined,
+        cvv: cvv.trim() || undefined,
+      });
+      setSelectedPlan(null);
+      setCardNumber('');
+      setCardHolder('');
+      setExpiryDate('');
+      setCvv('');
+      Alert.alert('Thành công', `Đã thanh toán và kích hoạt gói "${selectedPlan.name}".`);
+      await loadData();
+    } catch (e: any) {
+      Alert.alert('Lỗi', e.response?.data?.error || e.message || 'Không thể thanh toán thẻ');
+    } finally {
+      setBuying(false);
+    }
   };
 
   const getRemainingDays = (endDate: string) => {
@@ -349,6 +364,101 @@ export default function MembershipScreen() {
           </View>
         )}
       </ScrollView>
+
+      {/* Modal Thanh toán bằng Thẻ */}
+      <Modal visible={!!selectedPlan} transparent animationType="fade">
+        <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.75)', justifyContent: 'center', padding: 20 }}>
+          <View style={{ backgroundColor: KINETIC_THEME.surface, borderRadius: 20, padding: 20, borderWidth: 1, borderColor: KINETIC_THEME.border }}>
+            <Text style={{ color: KINETIC_THEME.textPrimary, fontSize: 18, fontWeight: '800', marginBottom: 4 }}>
+              Thanh toán bằng thẻ
+            </Text>
+            <Text style={{ color: KINETIC_THEME.textMuted, fontSize: 13, marginBottom: 14 }}>
+              {selectedPlan?.name} · {selectedPlan ? formatVND(selectedPlan.price) : ''}
+            </Text>
+
+            <Text style={{ color: KINETIC_THEME.textMuted, fontSize: 11, fontWeight: '700', marginBottom: 6 }}>
+              SỐ THẺ THANH TOÁN *
+            </Text>
+            <TextInput
+              value={cardNumber}
+              onChangeText={setCardNumber}
+              placeholder="4111 1111 1111 1111"
+              placeholderTextColor="#555B57"
+              keyboardType="number-pad"
+              style={{ backgroundColor: KINETIC_THEME.background, color: KINETIC_THEME.textPrimary, borderRadius: 12, padding: 12, borderWidth: 1, borderColor: KINETIC_THEME.border, marginBottom: 10 }}
+            />
+
+            <Text style={{ color: KINETIC_THEME.textMuted, fontSize: 11, fontWeight: '700', marginBottom: 6 }}>
+              TÊN CHỦ THẺ
+            </Text>
+            <TextInput
+              value={cardHolder}
+              onChangeText={setCardHolder}
+              placeholder="NGUYEN VAN A"
+              placeholderTextColor="#555B57"
+              autoCapitalize="characters"
+              style={{ backgroundColor: KINETIC_THEME.background, color: KINETIC_THEME.textPrimary, borderRadius: 12, padding: 12, borderWidth: 1, borderColor: KINETIC_THEME.border, marginBottom: 10 }}
+            />
+
+            <View style={{ flexDirection: 'row', gap: 10, marginBottom: 12 }}>
+              <View style={{ flex: 1 }}>
+                <Text style={{ color: KINETIC_THEME.textMuted, fontSize: 11, fontWeight: '700', marginBottom: 6 }}>HẾT HẠN</Text>
+                <TextInput
+                  value={expiryDate}
+                  onChangeText={setExpiryDate}
+                  placeholder="12/28"
+                  placeholderTextColor="#555B57"
+                  style={{ backgroundColor: KINETIC_THEME.background, color: KINETIC_THEME.textPrimary, borderRadius: 12, padding: 12, borderWidth: 1, borderColor: KINETIC_THEME.border }}
+                />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={{ color: KINETIC_THEME.textMuted, fontSize: 11, fontWeight: '700', marginBottom: 6 }}>CVV</Text>
+                <TextInput
+                  value={cvv}
+                  onChangeText={setCvv}
+                  placeholder="123"
+                  placeholderTextColor="#555B57"
+                  keyboardType="number-pad"
+                  secureTextEntry
+                  style={{ backgroundColor: KINETIC_THEME.background, color: KINETIC_THEME.textPrimary, borderRadius: 12, padding: 12, borderWidth: 1, borderColor: KINETIC_THEME.border }}
+                />
+              </View>
+            </View>
+
+            <TouchableOpacity
+              onPress={() => {
+                setCardNumber('4111 1111 1111 1111');
+                setCardHolder('LE TUAN KIET');
+                setExpiryDate('12/28');
+                setCvv('123');
+              }}
+              style={{ marginBottom: 14 }}
+            >
+              <Text style={{ color: KINETIC_THEME.accentPrimary, fontSize: 12, fontWeight: '700' }}>
+                Điền nhanh thẻ test (4111 1111 1111 1111)
+              </Text>
+            </TouchableOpacity>
+
+            <View style={{ flexDirection: 'row', gap: 10 }}>
+              <TouchableOpacity
+                onPress={() => setSelectedPlan(null)}
+                style={{ flex: 1, paddingVertical: 12, borderRadius: 12, borderWidth: 1, borderColor: KINETIC_THEME.border, alignItems: 'center' }}
+              >
+                <Text style={{ color: KINETIC_THEME.textMuted, fontWeight: '700' }}>Hủy</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                onPress={handleConfirmCardPayment}
+                disabled={buying}
+                style={{ flex: 1, paddingVertical: 12, borderRadius: 12, backgroundColor: KINETIC_THEME.accentPrimary, alignItems: 'center' }}
+              >
+                <Text style={{ color: KINETIC_THEME.textOnAccent, fontWeight: '800' }}>
+                  {buying ? 'Đang xử lý...' : 'Thanh toán'}
+                </Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
+      </Modal>
     </SafeAreaView>
   );
 }

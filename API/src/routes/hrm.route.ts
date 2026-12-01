@@ -490,4 +490,23 @@ router.get('/payroll', async (req: Request, res: Response) => {
   }
 });
 
+// Cập nhật lương cứng (baseSalary) cho nhân viên
+router.put('/payroll/:staffId', async (req: Request, res: Response) => {
+  try {
+    const staffId = Number(req.params.staffId);
+    const baseSalary = Number(req.body.baseSalary);
+    if (!staffId || Number.isNaN(baseSalary) || baseSalary < 0) {
+      return res.status(400).json({ error: 'staffId hoặc baseSalary không hợp lệ' });
+    }
+    const updated = await prisma.user.update({
+      where: { id: staffId },
+      data: { baseSalary },
+      select: { id: true, fullName: true, role: true, baseSalary: true }
+    });
+    res.json({ success: true, data: updated });
+  } catch (error: any) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
 export default router;

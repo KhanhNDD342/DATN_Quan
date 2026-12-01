@@ -95,6 +95,12 @@ export const useHRM = () => {
     }
   };
 
+  const handleUpdateBaseSalary = async (staffId: number, baseSalary: number) => {
+    const res = await hrmService.updatePayrollBaseSalary(staffId, baseSalary);
+    await fetchData(staff?.page || 1);
+    return res;
+  };
+
   return {
     staff,
     shifts,
@@ -110,6 +116,7 @@ export const useHRM = () => {
     deleteCommission: handleDeleteCommission,
     saveKPI: handleSaveKPI,
     deleteKPI: handleDeleteKPI,
+    updateBaseSalary: handleUpdateBaseSalary,
     updateStaff,
     deleteStaff
   };

@@ -21,7 +21,8 @@ export default function Staff() {
     saveCommission,
     deleteCommission,
     saveKPI,
-    deleteKPI
+    deleteKPI,
+    updateBaseSalary
   } = useHRM();
 
   const [activeTab, setActiveTab] = useState<'staff' | 'shifts' | 'payroll' | 'kpi'>('staff');
@@ -101,6 +102,7 @@ export default function Staff() {
           rates={rates}
           onSaveRate={saveCommission}
           onDeleteRate={deleteCommission}
+          onUpdateBaseSalary={updateBaseSalary}
         />
       )}
 

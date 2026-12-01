@@ -46,5 +46,7 @@ export const hrmService = {
     if (year) params.append('year', String(year));
     const query = params.toString();
     return axiosClient.get(`/hrm/payroll${query ? `?${query}` : ''}`);
-  }
+  },
+  updatePayrollBaseSalary: (staffId: number, baseSalary: number): Promise<{ success: boolean }> =>
+    axiosClient.put(`/hrm/payroll/${staffId}`, { baseSalary })
 };
