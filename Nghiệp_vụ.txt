@@ -14,7 +14,7 @@ Cấu hình Gói tập: Thiết lập tên gói, giá tiền, thời hạn (1 th
 Quản lý Lớp học (Group X): Tạo danh mục các lớp Yoga, Zumba, CrossFit; quy định số lượng học viên tối đa cho mỗi lớp.
 Quản lý Kho hàng: Thiết lập danh mục nước uống, thực phẩm chức năng, phụ kiện tập luyện đi kèm giá bán lẻ.
 C. Quản trị Nhân sự & Hiệu suất (HRM & Performance)
-Quản lý chỉ tiêu (KPI): Thiết lập doanh số mục tiêu cho đội ngũ Sales/Lễ tân và đội ngũ PT.
+Quản lý chỉ tiêu (KPI): Thiết lập chỉ tiêu mục tiêu hàng tháng theo từng vai trò — đội ngũ Sales/Lễ tân/Admin tính theo doanh số bán hàng (VNĐ) tại POS, còn đội ngũ PT tính theo số buổi dạy hoàn thành (tự động cộng +1 mỗi khi hoàn thành buổi tập).
 Cấu hình Hoa hồng (Commission): Định nghĩa tỷ lệ phần trăm hoa hồng mà PT nhận được trên mỗi gói tập bán được hoặc trên mỗi buổi dạy thực tế.
 Giám sát ca làm việc: Theo dõi lịch trực của nhân viên để đảm bảo luôn có người vận hành phòng tập.
 D. Quản lý Chiến dịch Marketing & CRM
@@ -265,6 +265,8 @@ Bảng StaffKPI (Chỉ số đánh giá KPI) - Tính thưởng hiệu suất
 | staffId | Int | FK | Đánh giá PT nào. |
 | month | Int | | Tháng đánh giá. |
 | year | Int | | Năm đánh giá. |
+| targetAmount | Float | | Chỉ tiêu mục tiêu tháng (VNĐ đối với Lễ tân/Admin; số buổi dạy đối với PT). |
+| achievedAmount | Float | | Giá trị thực tế đạt được (tự động cộng doanh thu POS cho Lễ tân/Admin, hoặc +1 mỗi buổi dạy hoàn thành cho PT). |
 | kpiScore | Float | | Điểm hiệu suất (0-100). |
 | performanceRating | String | | Xếp loại: EXCELLENT (Xuất sắc), GOOD (Tốt), AVERAGE (Trung bình), POOR (Kém). |
 | notes | String | | Ghi chú của quản lý (Ví dụ: "Cần cải thiện kỹ năng sales"). |
