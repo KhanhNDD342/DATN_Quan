@@ -75,7 +75,7 @@ export default function MembershipScreen() {
     try {
       const redirectUrl = Linking.createURL('payment-result');
       console.log('[Membership] Calling createMomoPayment with redirectUrl:', redirectUrl);
-      const res = await memberService.createMomoPayment(plan.id, plan.price, redirectUrl);
+      const res = await memberService.createMomoPayment(plan.price, plan.id, redirectUrl);
       console.log('[Membership] createMomoPayment response:', JSON.stringify(res));
       if (res?.payUrl) {
         console.log('[Membership] Opening payUrl:', res.payUrl);

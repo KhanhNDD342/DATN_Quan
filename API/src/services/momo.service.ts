@@ -45,7 +45,10 @@ export const momoService = {
 
     const response = await fetch(MOMO_CONFIG.endpoint, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        'User-Agent': 'Mozilla/5.0 (compatible; TitanGym/1.0)',
+      },
       body: JSON.stringify(requestBody),
     });
 
