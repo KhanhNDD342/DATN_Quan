@@ -70,6 +70,10 @@ export default function MembershipScreen() {
   };
 
   const handlePurchase = (plan: any) => {
+    setCardNumber('4111 1111 1111 1111');
+    setCardHolder('LE TUAN KIET');
+    setExpiryDate('12/28');
+    setCvv('123');
     setSelectedPlan(plan);
   };
 
@@ -411,20 +415,6 @@ export default function MembershipScreen() {
                 />
               </View>
             </View>
-
-            <TouchableOpacity
-              onPress={() => {
-                setCardNumber('4111 1111 1111 1111');
-                setCardHolder('LE TUAN KIET');
-                setExpiryDate('12/28');
-                setCvv('123');
-              }}
-              style={{ marginBottom: 14 }}
-            >
-              <Text style={{ color: KINETIC_THEME.accentPrimary, fontSize: 12, fontWeight: '700' }}>
-                Điền nhanh thẻ test (4111 1111 1111 1111)
-              </Text>
-            </TouchableOpacity>
 
             <View style={{ flexDirection: 'row', gap: 10 }}>
               <TouchableOpacity
