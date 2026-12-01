@@ -23,7 +23,7 @@ interface NavItem {
 }
 
 const navItems: NavItem[] = [
-  { name: 'Tổng quan', href: '/', icon: LayoutDashboard },
+  { name: 'Tổng quan', href: '/dashboard', icon: LayoutDashboard },
   { name: 'Nhân sự', href: '/staff', icon: Users },
   { name: 'Hội viên', href: '/members', icon: UserCheck },
   { name: 'Gói tập & lớp', href: '/catalog', icon: Dumbbell },
