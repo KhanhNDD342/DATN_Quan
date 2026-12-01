@@ -30,13 +30,24 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
+  const logout = async () => {
+    try {
+      await axiosClient.post('/auth/logout');
+    } catch {
+      // Vẫn xóa phiên cục bộ nếu gọi API lỗi
+    } finally {
+      setCurrentUser(null);
+      router.replace('/login');
+    }
+  };
+
   useEffect(() => {
     // Luôn cố gắng load user khi khởi tạo hoặc chuyển trang
     loadUser();
   }, [pathname]);
 
   return (
-    <AuthContext.Provider value={{ currentUser, loadUser, loading }}>
+    <AuthContext.Provider value={{ currentUser, loadUser, logout, loading }}>
       {children}
     </AuthContext.Provider>
   );
