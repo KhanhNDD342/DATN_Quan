@@ -408,6 +408,15 @@ router.patch('/:id', optionalAuth, async (req: AuthedRequest, res: Response) => 
               bookingId: booking.id
             }
           });
+          const now = new Date();
+          await tx.staffKPI.updateMany({
+            where: {
+              userId: booking.trainer.userId,
+              month: now.getMonth() + 1,
+              year: now.getFullYear()
+            },
+            data: { achievedAmount: { increment: 1 } }
+          });
         }
       }
 
@@ -467,6 +476,15 @@ router.post('/:id/complete-with-qr', optionalAuth, async (req: AuthedRequest, re
             reason: `Hoàn thành buổi dạy kèm cho ${booking.member.user.fullName}`,
             bookingId: booking.id
           }
+        });
+        const now = new Date();
+        await tx.staffKPI.updateMany({
+          where: {
+            userId: booking.trainer.userId,
+            month: now.getMonth() + 1,
+            year: now.getFullYear()
+          },
+          data: { achievedAmount: { increment: 1 } }
         });
       }
 

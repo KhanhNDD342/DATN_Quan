@@ -989,8 +989,8 @@ async function main() {
       userId: trainers[0].id, // Đặng Văn Lâm (PT Trưởng)
       month: currentMonth,
       year: currentYear,
-      targetAmount: 30000000,
-      achievedAmount: 26500000
+      targetAmount: 40,
+      achievedAmount: 32
     }
   });
 
@@ -999,8 +999,8 @@ async function main() {
       userId: trainers[1].id, // Vũ Trọng Nghĩa
       month: currentMonth,
       year: currentYear,
-      targetAmount: 25000000,
-      achievedAmount: 21000000
+      targetAmount: 35,
+      achievedAmount: 28
     }
   });
 

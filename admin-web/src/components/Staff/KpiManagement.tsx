@@ -21,8 +21,8 @@ export default function KpiManagement({
 }: KpiManagementProps) {
   const [isModalOpen, setIsModalOpen] = useState(false);
 
-  const totalTarget = kpis.reduce((sum, k) => sum + k.targetAmount, 0);
-  const totalAchieved = kpis.reduce((sum, k) => sum + k.achievedAmount, 0);
+  const totalTarget = kpis.filter((k) => k.user.role !== 'PT').reduce((sum, k) => sum + k.targetAmount, 0);
+  const totalAchieved = kpis.filter((k) => k.user.role !== 'PT').reduce((sum, k) => sum + k.achievedAmount, 0);
   const overallPercent = totalTarget > 0 ? Math.round((totalAchieved / totalTarget) * 100) : 0;
 
   return (
@@ -158,13 +158,13 @@ export default function KpiManagement({
                     <div className="flex items-center justify-between">
                       <span className="text-[#6E6E77]">Mục tiêu:</span>
                       <span className="font-mono font-bold text-[#18181B]">
-                        {formatVND(k.targetAmount)}
+                        {k.user.role === 'PT' ? `${k.targetAmount} buổi` : formatVND(k.targetAmount)}
                       </span>
                     </div>
                     <div className="flex items-center justify-between">
                       <span className="text-[#6E6E77]">Thực tế đạt:</span>
                       <span className="font-mono font-bold text-[#15803D]">
-                        {formatVND(k.achievedAmount)}
+                        {k.user.role === 'PT' ? `${k.achievedAmount} buổi` : formatVND(k.achievedAmount)}
                       </span>
                     </div>
                   </div>
