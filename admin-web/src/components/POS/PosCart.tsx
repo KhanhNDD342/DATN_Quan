@@ -1,9 +1,11 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { ShoppingCart, Search, Lock, X, Banknote, CreditCard, QrCode, Trash2, ArrowRight } from 'lucide-react';
 import { CartItem } from '@/types/pos';
 import { MemberLookupResponse } from '@/services/checkinService';
+import { userService } from '@/services/userService';
+import { User } from '@/types/user';
 import { formatVND } from '@/libs/utils';
 import PosCartItem from './PosCartItem';
 
@@ -35,6 +37,47 @@ export default function PosCart({
   const [phoneInput, setPhoneInput] = useState('');
   const [paymentMethod, setPaymentMethod] = useState<'CASH' | 'TRANSFER' | 'MOMO' | 'CARD'>('CASH');
   const [isSearching, setIsSearching] = useState(false);
+  const [memberResults, setMemberResults] = useState<User[]>([]);
+  const [showDropdown, setShowDropdown] = useState(false);
+  const dropdownRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const handleClickOutside = (e: MouseEvent) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(e.target as Node)) {
+        setShowDropdown(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
+
+  useEffect(() => {
+    if (!showDropdown || lockedMember) return;
+    const timer = setTimeout(async () => {
+      try {
+        const res = await userService.getUsers({
+          role: 'MEMBER',
+          keyword: phoneInput.trim() || undefined,
+          limit: 8,
+        });
+        setMemberResults(res.data || []);
+      } catch {
+        setMemberResults([]);
+      }
+    }, 250);
+    return () => clearTimeout(timer);
+  }, [phoneInput, showDropdown, lockedMember]);
+
+  const handleSelectMember = async (member: User) => {
+    setShowDropdown(false);
+    setPhoneInput(member.phone);
+    setIsSearching(true);
+    try {
+      await onLookupMember(member.phone);
+    } finally {
+      setIsSearching(false);
+    }
+  };
 
   const handleSearchMember = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -74,23 +117,50 @@ export default function PosCart({
       {/* Member Lock Section */}
       <div className="pt-4 pb-3">
         {!lockedMember ? (
-          <form onSubmit={handleSearchMember} className="relative">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-[#6E6E77]" size={15} />
-            <input
-              type="text"
-              placeholder="Nhập SĐT hội viên (nếu có)..."
-              value={phoneInput}
-              onChange={(e) => setPhoneInput(e.target.value)}
-              className="w-full bg-[#F7F7F5] border border-[#E4E4E0] rounded-xl pl-9 pr-20 py-2 text-xs text-[#18181B] outline-none focus:border-[#EA580C] focus:bg-[#FFFFFF] transition"
-            />
-            <button
-              type="submit"
-              disabled={isSearching || !phoneInput.trim()}
-              className="absolute right-1.5 top-1/2 -translate-y-1/2 px-3 py-1 bg-[#18181B] hover:bg-[#27272A] text-white text-[11px] font-semibold rounded-lg disabled:opacity-40 transition"
-            >
-              {isSearching ? '...' : 'Khóa'}
-            </button>
-          </form>
+          <div ref={dropdownRef} className="relative">
+            <form onSubmit={handleSearchMember} className="relative">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-[#6E6E77]" size={15} />
+              <input
+                type="text"
+                placeholder="Tìm tên hoặc SĐT hội viên..."
+                value={phoneInput}
+                onFocus={() => setShowDropdown(true)}
+                onChange={(e) => {
+                  setPhoneInput(e.target.value);
+                  setShowDropdown(true);
+                }}
+                className="w-full bg-[#F7F7F5] border border-[#E4E4E0] rounded-xl pl-9 pr-20 py-2 text-xs text-[#18181B] outline-none focus:border-[#EA580C] focus:bg-[#FFFFFF] transition"
+              />
+              <button
+                type="submit"
+                disabled={isSearching || !phoneInput.trim()}
+                className="absolute right-1.5 top-1/2 -translate-y-1/2 px-3 py-1 bg-[#18181B] hover:bg-[#27272A] text-white text-[11px] font-semibold rounded-lg disabled:opacity-40 transition"
+              >
+                {isSearching ? '...' : 'Khóa'}
+              </button>
+            </form>
+            {showDropdown && (
+              <div className="absolute z-30 left-0 right-0 mt-1.5 bg-[#FFFFFF] border border-[#E4E4E0] rounded-xl shadow-lg max-h-56 overflow-y-auto">
+                {memberResults.length > 0 ? (
+                  memberResults.map((m) => (
+                    <button
+                      key={m.id}
+                      type="button"
+                      onClick={() => handleSelectMember(m)}
+                      className="w-full text-left px-3 py-2 hover:bg-[#F7F7F5] flex items-center justify-between border-b border-[#E4E4E0]/50 last:border-b-0 transition cursor-pointer"
+                    >
+                      <span className="text-xs font-semibold text-[#18181B] truncate">{m.fullName}</span>
+                      <span className="text-[11px] font-mono text-[#6E6E77] shrink-0 ml-2">{m.phone}</span>
+                    </button>
+                  ))
+                ) : (
+                  <div className="px-3 py-2.5 text-xs text-[#6E6E77] text-center">
+                    Không tìm thấy hội viên phù hợp
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
         ) : (
           <div className="bg-[#15803D]/10 border border-[#15803D]/30 rounded-xl p-3 flex items-center justify-between">
             <div className="flex items-center gap-2.5">
