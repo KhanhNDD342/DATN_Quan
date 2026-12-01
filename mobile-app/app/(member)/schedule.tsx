@@ -43,6 +43,16 @@ export default function ScheduleScreen() {
     setQrModal(true);
   };
 
+  const handleConfirmComplete = async (bookingId: number) => {
+    try {
+      const res = await memberService.confirmCompleteBooking(bookingId);
+      Alert.alert('Thông báo', res.message || 'Đã xác nhận hoàn thành buổi học.');
+      load();
+    } catch (err: any) {
+      Alert.alert('Lỗi', err.response?.data?.error || 'Không thể xác nhận hoàn thành');
+    }
+  };
+
   const handleCancelBooking = async (bookingId: number) => {
     try {
       await memberService.cancelBooking(bookingId);
@@ -185,15 +195,28 @@ export default function ScheduleScreen() {
                   </View>
                 </View>
 
-                {/* Footer action hint */}
+                {/* Footer action */}
                 {item.status !== 'COMPLETED' && item.status !== 'CANCELLED' && (
-                  <View style={[styles.qrPrompt, { justifyContent: 'space-between' }]}>
-                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flex: 1 }}>
-                      <QrIcon size={14} color={KINETIC_THEME.textMuted} />
+                  <View style={[styles.qrPrompt, { justifyContent: 'space-between', gap: 8 }]}>
+                    {(item.status === 'CONFIRMED' || item.status === 'PT_CONFIRMED') ? (
+                      <TouchableOpacity
+                        onPress={() => handleConfirmComplete(item.id)}
+                        style={{
+                          paddingHorizontal: 12,
+                          paddingVertical: 6,
+                          borderRadius: 8,
+                          backgroundColor: KINETIC_THEME.accentPrimary,
+                        }}
+                      >
+                        <Text style={{ color: '#000', fontSize: 11, fontWeight: '800' }}>
+                          Hoàn thành buổi học
+                        </Text>
+                      </TouchableOpacity>
+                    ) : (
                       <Text style={styles.qrPromptText}>
-                        Chạm để mở QR hoàn thành buổi tập
+                        {item.status === 'MEMBER_CONFIRMED' ? 'Đã xác nhận (Chờ PT)' : 'Đang chờ PT duyệt lịch'}
                       </Text>
-                    </View>
+                    )}
                     <TouchableOpacity
                       onPress={() => handleCancelBooking(item.id)}
                       style={{

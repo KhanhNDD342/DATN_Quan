@@ -16,6 +16,7 @@ export const trainerService = {
    updateAvailability: (slots: any[]) => apiClient.post('/trainer/availability', { slots }).then(res => res.data),
    updateBookingStatus: (id: number, status: string) => apiClient.patch(`/bookings/${id}`, { status }).then(res => res.data),
    completeWithQR: (id: number, trainerId: number) => apiClient.post(`/bookings/${id}/complete-with-qr`, { trainerId }).then(res => res.data),
+   confirmComplete: (id: number) => apiClient.post(`/bookings/${id}/confirm-complete`, { role: 'PT' }).then(res => res.data),
 };
 
 export const metricsService = {

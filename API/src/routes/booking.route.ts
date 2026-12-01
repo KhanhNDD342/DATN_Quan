@@ -500,4 +500,94 @@ router.post('/:id/complete-with-qr', optionalAuth, async (req: AuthedRequest, re
   }
 });
 
+// 10. Xác nhận hoàn thành buổi tập 2 chiều (PT & Hội viên đều bấm xác nhận)
+router.post('/:id/confirm-complete', optionalAuth, async (req: AuthedRequest, res: Response) => {
+  try {
+    const bookingId = Number(req.params.id);
+    const actorRole = (req.user?.role === 'PT' || req.body?.role === 'PT') ? 'PT' : 'MEMBER';
+
+    const booking = await prisma.booking.findUnique({
+      where: { id: bookingId },
+      include: {
+        member: { include: { user: true } },
+        trainer: true
+      }
+    });
+
+    if (!booking) return res.status(404).json({ error: 'Không tìm thấy lịch hẹn' });
+    if (booking.status === 'COMPLETED') {
+      return res.json({ message: 'Buổi tập đã hoàn thành', status: 'COMPLETED', data: booking });
+    }
+    if (booking.status === 'CANCELLED' || booking.status === 'PENDING') {
+      return res.status(400).json({ error: 'Buổi tập chưa được xác nhận hoặc đã hủy' });
+    }
+
+    const shouldComplete =
+      (actorRole === 'PT' && booking.status === 'MEMBER_CONFIRMED') ||
+      (actorRole === 'MEMBER' && booking.status === 'PT_CONFIRMED');
+
+    if (!shouldComplete) {
+      const nextStatus = actorRole === 'PT' ? 'PT_CONFIRMED' : 'MEMBER_CONFIRMED';
+      const updated = await prisma.booking.update({
+        where: { id: bookingId },
+        data: { status: nextStatus }
+      });
+      return res.json({
+        message: actorRole === 'PT'
+          ? 'PT đã xác nhận kết thúc. Đang chờ hội viên xác nhận.'
+          : 'Hội viên đã xác nhận hoàn thành. Đang chờ PT xác nhận.',
+        status: nextStatus,
+        data: updated
+      });
+    }
+
+    const result = await prisma.$transaction(async (tx) => {
+      const updatedProfile = await tx.memberProfile.update({
+        where: { id: booking.memberId },
+        data: { remainingPtSessions: { decrement: 1 } }
+      });
+
+      if (updatedProfile.remainingPtSessions < 0) {
+        throw new Error('Hội viên đã hết số buổi tập trong ví.');
+      }
+
+      const updatedBooking = await tx.booking.update({
+        where: { id: bookingId },
+        data: { status: 'COMPLETED' }
+      });
+
+      if (booking.trainer) {
+        const amount = await resolveSessionCommissionAmount(tx);
+        await tx.commissionLog.create({
+          data: {
+            userId: booking.trainer.userId,
+            amount,
+            reason: `Hoàn thành buổi dạy kèm cho ${booking.member.user.fullName}`,
+            bookingId: booking.id
+          }
+        });
+        const now = new Date();
+        await tx.staffKPI.updateMany({
+          where: {
+            userId: booking.trainer.userId,
+            month: now.getMonth() + 1,
+            year: now.getFullYear()
+          },
+          data: { achievedAmount: { increment: 1 } }
+        });
+      }
+
+      return { updatedBooking, updatedProfile };
+    });
+
+    res.json({
+      message: 'Cả hai bên đã xác nhận. Buổi tập hoàn thành!',
+      status: 'COMPLETED',
+      data: result
+    });
+  } catch (error: any) {
+    res.status(400).json({ error: error.message });
+  }
+});
+
 export default router;

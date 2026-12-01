@@ -52,7 +52,17 @@ export default function ScheduleScreen() {
       }
    };
 
-   const handleBarCodeScanned = async ({ data }: { data: string }) => {
+   const handleConfirmComplete = async (bookingId: number) => {
+    try {
+      const res = await trainerService.confirmComplete(bookingId);
+      Alert.alert('Thông báo', res.message || 'Đã xác nhận kết thúc buổi tập.');
+      load();
+    } catch (e: any) {
+      Alert.alert('Lỗi', e.response?.data?.error || 'Không thể xác nhận kết thúc');
+    }
+  };
+
+  const handleBarCodeScanned = async ({ data }: { data: string }) => {
       if (scanned) return;
       setScanned(true);
       try {
@@ -124,7 +134,7 @@ export default function ScheduleScreen() {
                            </View>
                         </View>
 
-                          {b.status === 'CONFIRMED' && (
+                          {(b.status === 'CONFIRMED' || b.status === 'MEMBER_CONFIRMED' || b.status === 'PT_CONFIRMED') && (
                              <View style={styles.actionRow}>
                                 <TouchableOpacity 
                                    onPress={() => router.push({ pathname: '/(trainer)/workout/[id]', params: { id: b.memberId, bookingId: b.id } } as any)} 
@@ -135,11 +145,14 @@ export default function ScheduleScreen() {
                                 </TouchableOpacity>
                                 
                                 <TouchableOpacity 
-                                   onPress={startScan}
-                                   style={styles.scanBtn}
+                                   disabled={b.status === 'PT_CONFIRMED'}
+                                   onPress={() => handleConfirmComplete(b.id)}
+                                   style={[styles.scanBtn, b.status === 'PT_CONFIRMED' && { opacity: 0.6 }]}
                                 >
-                                   <QrCode color="#fff" size={16} />
-                                   <Text style={styles.scanBtnText}>Quét QR</Text>
+                                   <Check color="#fff" size={16} />
+                                   <Text style={styles.scanBtnText}>
+                                     {b.status === 'PT_CONFIRMED' ? 'Chờ hội viên' : 'Xác nhận kết thúc'}
+                                   </Text>
                                 </TouchableOpacity>
                              </View>
                           )}

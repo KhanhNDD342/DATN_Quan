@@ -15,6 +15,7 @@ export const memberService = {
    getTrainerAvailability: (trainerId: number): Promise<any[]> => apiClient.get(`/member/trainer-availability/${trainerId}`).then(res => res.data),
    createBooking: (data: any) => apiClient.post('/bookings', data).then(res => res.data),
    cancelBooking: (id: number) => apiClient.patch(`/bookings/${id}`, { status: 'CANCELLED' }).then(res => res.data),
+   confirmCompleteBooking: (id: number) => apiClient.post(`/bookings/${id}/confirm-complete`, { role: 'MEMBER' }).then(res => res.data),
    getGroupClasses: () => apiClient.get('/bookings/classes').then(res => res.data),
    getMembershipPlans: () => apiClient.get('/memberships/plans').then(res => res.data),
    purchaseSubscription: (planId: number) => apiClient.post('/memberships/subscribe', { planId }).then(res => res.data),
