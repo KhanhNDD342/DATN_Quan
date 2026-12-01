@@ -49,8 +49,13 @@ export const momoService = {
       body: JSON.stringify(requestBody),
     });
 
-    const data = await response.json();
-    return data;
+    const rawText = await response.text();
+    try {
+      return JSON.parse(rawText);
+    } catch {
+      console.error('[MoMo] Non-JSON response:', response.status, rawText.slice(0, 300));
+      throw new Error(`MoMo gateway returned HTTP ${response.status} (non-JSON). Endpoint may be down or blocked.`);
+    }
   },
 
   verifySignature(payload: any) {
