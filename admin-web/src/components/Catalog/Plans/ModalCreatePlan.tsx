@@ -124,20 +124,21 @@ export default function ModalCreatePlan({ isOpen, onClose }: ModalCreatePlanProp
           </div>
 
           <div className="grid grid-cols-2 gap-4">
-            <div>
+            <div className={form.tag === 'PT_ADDON' ? 'opacity-50' : ''}>
               <label className="text-xs font-semibold uppercase tracking-wider text-[#6E6E77] block mb-1.5">
-                Thời Hạn (Ngày) *
+                Thời Hạn (Ngày) {form.tag === 'PT_ADDON' ? '(Không áp dụng)' : '*'}
               </label>
               <div className="relative">
                 <Calendar className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#6E6E77]" size={16} />
                 <input
-                  required
+                  required={form.tag !== 'PT_ADDON'}
+                  disabled={form.tag === 'PT_ADDON'}
                   type="number"
-                  min="1"
+                  min={form.tag === 'PT_ADDON' ? 0 : 1}
                   placeholder="30"
-                  value={form.durationDays}
+                  value={form.tag === 'PT_ADDON' ? 0 : form.durationDays}
                   onChange={(e) => setForm({ ...form, durationDays: Number(e.target.value) })}
-                  className="w-full bg-[#F7F7F5] border border-[#E4E4E0] rounded-xl pl-10 pr-4 py-2.5 text-sm text-[#18181B] font-mono focus:border-[#EA580C] focus:bg-[#FFFFFF] outline-none transition"
+                  className="w-full bg-[#F7F7F5] border border-[#E4E4E0] rounded-xl pl-10 pr-4 py-2.5 text-sm text-[#18181B] font-mono focus:border-[#EA580C] focus:bg-[#FFFFFF] outline-none transition disabled:cursor-not-allowed"
                 />
               </div>
             </div>
@@ -151,7 +152,7 @@ export default function ModalCreatePlan({ isOpen, onClose }: ModalCreatePlanProp
                 <input
                   required
                   type="number"
-                  min="0"
+                  min={form.tag === 'PT_ADDON' ? 1 : 0}
                   placeholder="0"
                   value={form.ptSessions}
                   onChange={(e) => setForm({ ...form, ptSessions: Number(e.target.value) })}
