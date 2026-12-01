@@ -22,6 +22,9 @@ export default function ModalSetKpi({ isOpen, onClose, staffList, onSubmit }: Mo
 
   if (!isOpen) return null;
 
+  const selectedStaff = staffList.find((s) => s.id === Number(userId));
+  const isPT = selectedStaff?.role === 'PT';
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!userId) {
@@ -127,12 +130,12 @@ export default function ModalSetKpi({ isOpen, onClose, staffList, onSubmit }: Mo
 
           <div>
             <label className="block text-xs font-bold text-[#18181B] mb-1.5">
-              Doanh số mục tiêu (VNĐ) <span className="text-[#EA580C]">*</span>
+              {isPT ? 'Số buổi dạy mục tiêu (buổi)' : 'Doanh số mục tiêu (VNĐ)'} <span className="text-[#EA580C]">*</span>
             </label>
             <input
               type="number"
-              step="500000"
-              min="1000000"
+              step={isPT ? 1 : 100000}
+              min={1}
               value={targetAmount}
               onChange={(e) => setTargetAmount(Number(e.target.value))}
               className="w-full px-3.5 py-2.5 rounded-xl border border-[#E4E4E0] bg-[#F7F7F5] text-xs font-mono font-bold text-[#18181B] focus:outline-hidden focus:border-[#EA580C]"
