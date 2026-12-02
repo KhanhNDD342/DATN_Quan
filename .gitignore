@@ -46,3 +46,14 @@ logs/
 *.log
 
 *.rar
+
+# Local scratch & sprint docs (ignored in git, kept locally)
+db-review.md
+DOI_CHIEU_LOGIC_NGHIEP_VU.md
+KE_HOACH_TOI_UU_HE_THONG.md
+NON_FUNCTIONAL.md
+QUY_TRINH_PT_MEMBER.md
+SPRINT_*_PLAN.md
+SPRINT_*_REVIEW.md
+TIEN_DO.md
+read_docx.py
