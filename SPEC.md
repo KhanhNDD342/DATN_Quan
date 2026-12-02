@@ -122,6 +122,7 @@ Hệ thống Backend (Core API): Xử lý chung toàn bộ logic nghiệp vụ v
 PHÂN TÍCH DATABASE
 1. Phân hệ Người dùng & Nhân sự
 Nhóm này quản lý tài khoản đăng nhập và thông tin chi tiết tùy theo vai trò của họ.
+
 Bảng User (Tài khoản gốc)
 | Trường dữ liệu | Kiểu dữ liệu | Khóa | Mô tả |
 | :--- | :--- | :--- | :--- |
@@ -131,6 +132,7 @@ Bảng User (Tài khoản gốc)
 | fullName | String | | Họ và tên đầy đủ. |
 | role | String | | Vai trò: ADMIN, RECEPTIONIST, PT, MEMBER. |
 | isActive | Boolean | | Trạng thái tài khoản (Đang hoạt động / Bị khóa). |
+
 Bảng MemberProfile (Hồ sơ mở rộng của Hội viên)
 | Trường dữ liệu | Kiểu dữ liệu | Khóa | Mô tả |
 | :--- | :--- | :--- | :--- |
@@ -138,6 +140,7 @@ Bảng MemberProfile (Hồ sơ mở rộng của Hội viên)
 | userId | Int | FK | Liên kết 1-1 với bảng User. |
 | fingerprintId | String | Unique | Mã ID trên máy quét vân tay/khuôn mặt. |
 | avatarUrl | String | | Link ảnh đại diện chân dung. |
+
 Bảng TrainerProfile (Hồ sơ mở rộng của PT)
 | Trường dữ liệu | Kiểu dữ liệu | Khóa | Mô tả |
 | :--- | :--- | :--- | :--- |
@@ -145,8 +148,10 @@ Bảng TrainerProfile (Hồ sơ mở rộng của PT)
 | userId | Int | FK | Liên kết 1-1 với bảng User. |
 | specialization | String | | Chuyên môn (Ví dụ: Giảm mỡ, Phục hồi chấn thương). |
 | bio | String | | Dòng giới thiệu ngắn về kinh nghiệm của PT. |
+
 2. Phân hệ Danh mục (Master Data)
 Nơi lưu trữ các loại hàng hóa và dịch vụ mà phòng gym kinh doanh.
+
 Bảng MembershipPlan (Danh mục Gói tập)
 | Trường dữ liệu | Kiểu dữ liệu | Khóa | Mô tả |
 | :--- | :--- | :--- | :--- |
@@ -155,6 +160,7 @@ Bảng MembershipPlan (Danh mục Gói tập)
 | price | Float | | Giá bán niêm yết. |
 | durationDays | Int | | Thời hạn sử dụng tính bằng ngày (Ví dụ: 30, 365). |
 | ptSessions | Int | | Số buổi PT được tặng kèm miễn phí trong gói. |
+
 Bảng Product (Danh mục Hàng hóa bán lẻ)
 | Trường dữ liệu | Kiểu dữ liệu | Khóa | Mô tả |
 | :--- | :--- | :--- | :--- |
@@ -163,8 +169,10 @@ Bảng Product (Danh mục Hàng hóa bán lẻ)
 | price | Float | | Giá bán lẻ. |
 | stock | Int | | Số lượng tồn kho hiện tại. |
 | imageUrl | String | | Đường dẫn ảnh minh họa (Lưu tại máy chủ local /Image/). |
+
 3. Phân hệ Vận hành & Dịch vụ cốt lõi
 Quản lý tài sản số của hội viên và các hoạt động hàng ngày.
+
 Bảng MemberSubscription (Gói tập hội viên đang sở hữu)
 | Trường dữ liệu | Kiểu dữ liệu | Khóa | Mô tả |
 | :--- | :--- | :--- | :--- |
@@ -176,6 +184,7 @@ Bảng MemberSubscription (Gói tập hội viên đang sở hữu)
 | remainingPtSessions| Int | | Số buổi PT còn lại (bị trừ dần khi check-in PT). |
 | status | String | | Trạng thái gói: ACTIVE (Đang tập), EXPIRED (Hết hạn), FROZEN (Bảo lưu). |
 | Ghi chú Stacking | | | **Logic Cộng dồn:** Nếu mua gói mới có cùng TAG (GOLD, DIAMOND) với gói đang ACTIVE, hệ thống sẽ cộng dồn ngày hết hạn và số buổi PT. Nếu khác TAG, hệ thống sẽ khởi tạo gói mới (Hội viên có thể sở hữu nhiều gói khác cấp độ). **Thứ tự ưu tiên:** Hệ thống luôn ưu tiên hiển thị và áp dụng quyền lợi của gói DIAMOND trước gói GOLD nếu Hội viên đang sở hữu cả hai gói còn hạn. |
+
 Bảng CheckIn (Lịch sử ra vào cổng)
 | Trường dữ liệu | Kiểu dữ liệu | Khóa | Mô tả |
 | :--- | :--- | :--- | :--- |
@@ -183,6 +192,7 @@ Bảng CheckIn (Lịch sử ra vào cổng)
 | memberId | Int | FK | Ai là người check-in. |
 | checkInTime | DateTime | | Thời gian chính xác lúc qua cổng. |
 | method | String | | Cách thức: FINGERPRINT, FACE_ID, MANUAL (Lễ tân mở thủ công). |
+
 Bảng Booking (Lịch hẹn PT hoặc Lớp học)
 | Trường dữ liệu | Kiểu dữ liệu | Khóa | Mô tả |
 | :--- | :--- | :--- | :--- |
@@ -193,6 +203,7 @@ Bảng Booking (Lịch hẹn PT hoặc Lớp học)
 | startTime | DateTime | | Thời gian bắt đầu. |
 | status | String | | Trạng thái: PENDING, CONFIRMED, COMPLETED, CANCELLED. |
 | remainingPtSessions| Int | | Tổng số buổi PT còn lại (Dùng để đối chiếu khi đặt lịch). |
+
 Bảng BodyMetric (Chỉ số Inbody)
 | Trường dữ liệu | Kiểu dữ liệu | Khóa | Mô tả |
 | :--- | :--- | :--- | :--- |
@@ -210,7 +221,9 @@ Bảng BodyMetric (Chỉ số Inbody)
 3. **Đối chiếu thực tế:** Một giáo án bài tập (`WorkoutLog`) phải được gắn với một `Booking ID` để ghi nhận ngày tập chính xác.
 4. **Trừ buổi tự động:** Khi PT xác nhận "Hoàn thành buổi tập", hệ thống tự động trừ 1 vào `remainingPtSessions` của Hội viên.
 | recordedAt | DateTime | | Ngày đo (Dùng để vẽ biểu đồ theo thời gian). |
+
 4. Phân hệ Tài chính (POS & Hóa đơn)
+
 Bảng Invoice (Hóa đơn tổng)
 | Trường dữ liệu | Kiểu dữ liệu | Khóa | Mô tả |
 | :--- | :--- | :--- | :--- |
@@ -219,6 +232,7 @@ Bảng Invoice (Hóa đơn tổng)
 | memberId | Int | FK | Khách hàng nào mua (Có thể null nếu khách vãng lai mua chai nước). |
 | totalAmount | Float | | Tổng tiền khách phải trả. |
 | paymentMethod | String | | Hình thức thanh toán (CASH, CARD, MOMO...). |
+
 Bảng InvoiceItem (Chi tiết hóa đơn)
 | Trường dữ liệu | Kiểu dữ liệu | Khóa | Mô tả |
 | :--- | :--- | :--- | :--- |
@@ -231,6 +245,7 @@ Bảng InvoiceItem (Chi tiết hóa đơn)
 
 5. Phân hệ Quản lý Nhân sự & Hiệu suất
 Quản lý giờ giấc làm việc, chấm công, tính lương và đánh giá hiệu quả công việc.
+
 Bảng StaffShift (Ca làm việc của nhân viên)
 | Trường dữ liệu | Kiểu dữ liệu | Khóa | Mô tả |
 | :--- | :--- | :--- | :--- |
@@ -240,6 +255,7 @@ Bảng StaffShift (Ca làm việc của nhân viên)
 | clockInTime | DateTime | | Giờ check-in (Có thể null nếu điểm danh muộn). |
 | clockOutTime | DateTime | | Giờ check-out. |
 | shiftType | String | | Loại ca: FULL_DAY (Cả ngày), MORNING (Sáng), AFTERNOON (Chiều). |
+
 Bảng CommissionRate (Bảng quy định hoa hồng) - Có thể thay đổi theo từng thời điểm
 | Trường dữ liệu | Kiểu dữ liệu | Khóa | Mô tả |
 | :--- | :--- | :--- | :--- |
@@ -248,6 +264,7 @@ Bảng CommissionRate (Bảng quy định hoa hồng) - Có thể thay đổi th
 | targetSales | Float | | Mục tiêu doanh số (Ví dụ: 20,000,000 VNĐ). |
 | commissionPercent | Float | | Tỷ lệ hoa hồng khi đạt mục tiêu (Ví dụ: 5.0). |
 | effectiveDate | Date | | Ngày quy định này có hiệu lực. |
+
 Bảng CommissionLog (Bảng tính hoa hồng thực tế đã chốt) - Tính lương
 | Trường dữ liệu | Kiểu dữ liệu | Khóa | Mô tả |
 | :--- | :--- | :--- | :--- |
@@ -258,6 +275,7 @@ Bảng CommissionLog (Bảng tính hoa hồng thực tế đã chốt) - Tính l
 | totalSales | Float | | Tổng doanh số (Bao gồm bán thẻ và bán sản phẩm). |
 | commissionAmount | Float | | Số tiền hoa hồng được hưởng. |
 | generatedAt | DateTime | | Thời gian chốt số liệu. |
+
 Bảng StaffKPI (Chỉ số đánh giá KPI) - Tính thưởng hiệu suất
 | Trường dữ liệu | Kiểu dữ liệu | Khóa | Mô tả |
 | :--- | :--- | :--- | :--- |
