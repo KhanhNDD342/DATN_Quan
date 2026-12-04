@@ -6,6 +6,9 @@
   "scripts": {
     "dev": "tsx watch src/index.ts",
     "start": "tsx src/index.ts",
+    "db:sql": "node prisma/export-sql.mjs",
+    "db:migrate": "npx prisma migrate dev && npm run db:sql",
+    "db:push": "npx prisma db push && npm run db:sql",
     "test": "echo \"Error: no test specified\" && exit 1"
   },
   "keywords": [],
