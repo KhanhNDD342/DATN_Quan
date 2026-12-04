@@ -4,8 +4,10 @@ CREATE TABLE "User" (
     "phone" TEXT NOT NULL,
     "passwordHash" TEXT NOT NULL,
     "fullName" TEXT NOT NULL,
+    "avatarUrl" TEXT,
     "role" TEXT NOT NULL DEFAULT 'MEMBER',
     "isActive" BOOLEAN NOT NULL DEFAULT true,
+    "baseSalary" DOUBLE PRECISION NOT NULL DEFAULT 8000000,
     "createdAt" TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "updatedAt" TIMESTAMP NOT NULL
 );
@@ -15,7 +17,6 @@ CREATE TABLE "MemberProfile" (
     "id" SERIAL PRIMARY KEY,
     "userId" INTEGER NOT NULL,
     "fingerprintId" TEXT,
-    "avatarUrl" TEXT,
     "remainingPtSessions" INTEGER NOT NULL DEFAULT 0,
     CONSTRAINT "MemberProfile_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User" ("id") ON DELETE CASCADE ON UPDATE CASCADE
 );
@@ -26,10 +27,6 @@ CREATE TABLE "TrainerProfile" (
     "userId" INTEGER NOT NULL,
     "specialization" TEXT,
     "bio" TEXT,
-    "avatarUrl" TEXT,
-    "height" DOUBLE PRECISION,
-    "weight" DOUBLE PRECISION,
-    "bodyFat" DOUBLE PRECISION,
     CONSTRAINT "TrainerProfile_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User" ("id") ON DELETE CASCADE ON UPDATE CASCADE
 );
 
@@ -64,7 +61,7 @@ CREATE TABLE "MemberSubscription" (
     "planId" INTEGER NOT NULL,
     "startDate" TIMESTAMP NOT NULL,
     "endDate" TIMESTAMP NOT NULL,
-    "remainingPtSessions" INTEGER NOT NULL DEFAULT 0,
+    "grantedPtSessions" INTEGER NOT NULL DEFAULT 0,
     "status" TEXT NOT NULL DEFAULT 'ACTIVE',
     "createdAt" TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "updatedAt" TIMESTAMP NOT NULL,
@@ -176,6 +173,7 @@ CREATE TABLE "InvoiceItem" (
     "planId" INTEGER,
     "productId" INTEGER,
     "quantity" INTEGER NOT NULL DEFAULT 1,
+    "unitPrice" DOUBLE PRECISION NOT NULL DEFAULT 0,
     "subTotal" DOUBLE PRECISION NOT NULL,
     CONSTRAINT "InvoiceItem_invoiceId_fkey" FOREIGN KEY ("invoiceId") REFERENCES "Invoice" ("id") ON DELETE CASCADE ON UPDATE CASCADE,
     CONSTRAINT "InvoiceItem_planId_fkey" FOREIGN KEY ("planId") REFERENCES "MembershipPlan" ("id") ON DELETE SET NULL ON UPDATE CASCADE,
@@ -260,4 +258,7 @@ CREATE UNIQUE INDEX "WorkoutLog_bookingId_key" ON "WorkoutLog"("bookingId");
 
 -- CreateIndex
 CREATE UNIQUE INDEX "CommissionRate_planId_key" ON "CommissionRate"("planId");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "StaffKPI_userId_month_year_key" ON "StaffKPI"("userId", "month", "year");
 
